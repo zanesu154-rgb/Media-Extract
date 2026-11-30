@@ -11,9 +11,11 @@
 | 文件 | 用途 |
 |---|---|
 | `YtdlpGuiRelease_2.0.exe` | 优化编译后的主程序；依赖兼容 Qt 运行库，不能作为独立单文件使用。 |
-| `MediaDownloader-0.6.3-windows-x64.zip` | 推荐便携包，包含主程序、Qt DLL、平台插件、编译器运行库、字体及许可说明。完整解压后运行。 |
+| `MediaDownloader-0.6.3-windows-x64.zip` | 推荐便携包，包含主程序、Qt DLL、平台插件、VC++ 运行库安装程序、字体及许可说明。完整解压后运行。 |
 | `MediaDownloader-Setup-0.6.3.exe` | 当前用户安装包，默认安装至 `%LOCALAPPDATA%\Programs\MediaDownloader`。 |
 | `SHA256SUMS.txt` | 以上文件的 SHA256 校验值。 |
+
+包中 `vc_redist.x64.exe` 是 Microsoft Visual C++ x64 运行库安装程序。系统缺少该运行库时，先在解压目录或应用安装目录运行它；当前安装包只复制它，不会自动安装。云端启动检查不能证明未安装运行库的机器可直接启动。
 
 外部 `yt-dlp.exe`、`ffmpeg.exe` 和 `ffprobe.exe` **不在本轮包内**。从[发布说明](<releases/0.6.3.md>)链接的官方来源取得后，放到应用安装目录／解压目录内，与主程序同级，或加入 PATH。包内 `README-runtime.txt` 同样说明此前置条件；不将缺工具包称为完整下载环境。Qt 采用动态链接，包内提供许可文本及对应源码获取地址。软件和安装包未签名。
 

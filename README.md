@@ -25,7 +25,7 @@ Windows x64 媒体下载客户端，基于 Qt Widgets、C++20 和 QProcess，调
 ## 获取和构建
 
 - [预览发行](https://github.com/zanesu154-rgb/Media-Extract/releases) · [构建工作流](https://github.com/zanesu154-rgb/Media-Extract/actions/workflows/windows-release.yml)。`main` 推送、PR 和手动运行输出 Actions 产物；`v*` 标签成功构建后自动发布预览版。
-- 推荐使用完整便携 ZIP 或安装 EXE；主程序 EXE 依赖 Qt DLL，不能单独复制运行。下载媒体前安装 yt-dlp、FFmpeg 和 FFprobe。
+- 推荐使用完整便携 ZIP 或安装 EXE；主程序 EXE 依赖 Qt DLL，不能单独复制运行。系统缺少 VC++ x64 运行库时先运行包内 `vc_redist.x64.exe`；下载媒体前安装 yt-dlp、FFmpeg 和 FFprobe。
 - 本地开发使用 [x64 Debug 构建说明](<docs/build-and-test.md>)；云端 Release 使用独立 `out/build/ci-release`，不操作用户保留的 `x64-release`。
 - 发布命令、文件说明和已知限制见[自动发布说明](<docs/release.md>)，本轮证据见[交付验证记录](<docs/verification/production-flow/github-release-baseline.md>)。
 
