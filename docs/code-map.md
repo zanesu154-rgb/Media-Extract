@@ -4,7 +4,7 @@
 
 ## 实际运行路径
 
-1. **入口与页面：** [主窗口实现](<../YtdlpGuiRelease_2.0.cpp>)及[声明](<../YtdlpGuiRelease_2.0.h>)负责应用入口、导航、设置和执行编排。`createHomePage` 接首页输入/参数/暂存，`createDownloadPage` 接只读运行概览，`createHistoryPage` 仍是占位。当前按钮原名见 [当前控件](<gui/current-controls.md>)。
+1. **入口与页面：** [主窗口实现](<../YtdlpGuiRelease_2.0.cpp>)及[声明](<../YtdlpGuiRelease_2.0.h>)负责应用入口、导航、设置和执行编排。`createHomePage` 构建默认「下载任务」工作台，统一输入／规则／暂存并嵌入 `createDownloadPage` 当前执行视图；`createHistoryPage` 在普通 Debug 启用最近 20 批历史、内联详情与删除控制，普通 Release 保留占位；`createSettingsPage` 按分类显示设置。当前按钮原名见 [当前控件](<gui/current-controls.md>)。
 2. **解析：** `startVideoInspection` 检查占用与单链接输入，冻结本次解析输入；[YtDlpEngine](<../core/YtDlpEngine.cpp>) 的 `inspect` 启动 QProcess，用 `--dump-single-json --skip-download --no-playlist`，JSON 结果进入格式表和推荐。[InvocationArguments](<../src/infrastructure/ytdlp/InvocationArguments.h>) 为解析和下载共用 `--ignore-config` 及 `childEnvironment()`（`invocation_arguments`）；继承环境，仅覆写两个 Python UTF-8 变量，不隔离代理。普通解析不传应用凭证；「使用已导入 Cookie 解析…」显式确认后走 M1 临时副本，`finishInspectionCookie` 在进程终态后清理；不传浏览器选项。受控进程测试 `inspection_process`。
 3. **准备与暂存：** `prepareSelectedOptions` 共用于直接精确下载和 `addSelectedToPending`，后者只暂存冻结请求且禁列表。普通多行添加只做本地 HTTP(S) 前缀筛选并暂存自动项，不去重、不联网预检。待执行勾选与高亮独立；确认后交接勾选快照，成功登记才移除交接项。运行批次的精确项用冻结请求，自动项在 `startNextBatchItem` 读当时设置。直接单视频经 `startSelectedDownload` 登记 `beginSingle`，一链接批量仍是批量。
 4. **共同启动与结算：** `prepareDownloadRequest` 绑定当前不可变请求 → 读回映射 → `prepareCookieForTask`（生产 M1）→ 最后绑定临时路径。`launchPreparedDownload` 换引擎实例、重开结算门禁及分配新 D 编号；[YtDlpDownloadEngine](<../core/YtDlpDownloadEngine.cpp>) 构造参数数组、调用外部工具并处理结构化进度和后处理。当前有效任务 Cookie 文件优先于浏览器选项。终态处理先过一次结算门禁，派发下一项有批次票据。停止后的继续沿同实例和 D 编号；确认取消结束整批、保留文件，不保证无损续传或所有迟到事件隔离。
@@ -17,7 +17,7 @@
 |---|---|---|
 | 解析、格式筛选、精确和自动策略 | [解析引擎](<../core/YtDlpEngine.cpp>)；[FormatSelectionPolicy](<../src/domain/FormatSelectionPolicy.cpp>)、[AutomaticFormatSort](<../src/domain/AutomaticFormatSort.h>)、[ExactFormatPreparation](<../src/infrastructure/ytdlp/ExactFormatPreparation.h>)；主窗 `applyFormatFilters`／`buildBatchSelector`／`prepareSelectedOptions` | `format_selection_policy`, `automatic_format_sort`, `exact_format_preparation` |
 | 单视频自动推荐 FPS 分组 | [FormatSelectionPolicy](<../src/domain/FormatSelectionPolicy.cpp>) 的 `recommendationFps`／`betterVideo`；与手动 `fpsCategory`、批量排序独立 | `format_selection_policy`, `parsed_fps_filter` |
-| 当前解析的 FPS 筛选 | [ParsedFpsFilter](<../src/presentation/ParsedFpsFilter.h>) 重建档位与控制启用状态；主窗 `startVideoInspection`／`handleInspectionFinished`／`updateDownloadControls`；不进入启动设置或自动规则 | `parsed_fps_filter` |
+| 当前解析的 FPS 筛选 | [ParsedFpsFilter](<../src/presentation/ParsedFpsFilter.h>) 重建档位与控制启用状态；主窗 `startVideoInspection`／`handleInspectionFinished`／`updateDownloadControls`；默认帧率可在设置中显式保存；重新解析按可用档位匹配或回退自动，不进入批次自动规则 | `parsed_fps_filter` |
 | 画质启动默认／本次会话 | 主窗 `loadSettings`／`createHomePage`；[QualityStartupDefault](<../src/presentation/QualityStartupDefault.h>) 存高度值，筛选、推荐和自动派发继续读取当前下拉项数据 | `quality_startup_default` |
 | 容器启动默认／本次会话 | 主窗 `loadSettings`／`createHomePage`／`readCommonDownloadOptions`；[ContainerStartupDefault](<../src/presentation/ContainerStartupDefault.h>) 兼容旧索引，新值用稳定 ID | `container_startup_default` |
 | 下载类型启动默认／本次会话 | 主窗 `loadSettings`／`createHomePage`；[ModeStartupDefault](<../src/presentation/ModeStartupDefault.h>) 兼容旧索引，新值用稳定 ID；活跃规则读当前下拉数据 | `mode_startup_default` |
@@ -32,6 +32,6 @@
 
 ## 独立实验：不要误认生产路径
 
-- [CMake 主目标](<../CMakeLists.txt#L562-L622>)直接编译两个 `core` 引擎，链接 Qt Widgets、格式策略、请求 Capture/Mapper（及传递依赖 DownloadRequest），Windows 链接 `crypt32`。历史 G1-03b/d-1 的“请求模型/映射未接”已由后续 [G1-03e-1](<verification/production-flow/g1-03e-1-test-plan.md>)改变。
-- [独立 CMake 目标](<../CMakeLists.txt#L108-L197>)中的 `SessionItemLifecycle`、`SerialDownloadSession`、`DownloadEventRouter`、`DownloadSignalBridge`、`SingleDownloadExecution`、`CredentialLease`／`CredentialLeaseManager` 没有链接主程序。存在于构建或测试中，不等于替代真实窗口编排；`single_download_process` 使用隔离的受控本地 helper，不运行生产 yt-dlp，也不证明媒体续传。
+- [CMake 主目标](<../CMakeLists.txt>)直接编译两个 `core` 引擎，链接 Qt Widgets、格式策略、请求 Capture/Mapper（及传递依赖 DownloadRequest），Windows 链接 `crypt32`。历史 G1-03b/d-1 的“请求模型/映射未接”已由后续 [G1-03e-1](<verification/production-flow/g1-03e-1-test-plan.md>)改变。
+- [独立 CMake 目标](<../CMakeLists.txt>)中的 `SessionItemLifecycle`、`SerialDownloadSession`、`DownloadEventRouter`、`DownloadSignalBridge`、`SingleDownloadExecution`、`CredentialLease`／`CredentialLeaseManager` 没有链接主程序。存在于构建或测试中，不等于替代真实窗口编排；`single_download_process` 使用隔离的受控本地 helper，不运行生产 yt-dlp，也不证明媒体续传。
 - 凭证文件归属、读取共享、清理和跨进程静止仍需满足[生产接入门槛](<verification/credentials/g1-production-gates.md>)；测试虚构文件及独立 Python 探针不是现有真实 Cookie 的生命周期保证。

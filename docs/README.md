@@ -9,6 +9,7 @@
 | 找真实接线、函数或测试入口 | [代码地图](<code-map.md>) → 对应源码、CMake 或测试 |
 | 构建、跑回归、核对历史验收 | [Debug 构建与验证](<build-and-test.md>) → [按主题定位验证记录](<verification-index.md>) |
 | 核对真实按钮、设计新界面 | [GUI 导航](<gui/README.md>) → 选当前控件、视觉稿或近期草案 |
+| 获取 Release、维护 GitHub 构建与发布 | [自动发布说明](<release.md>) → [本轮交付验证](<verification/production-flow/github-release-baseline.md>) |
 | 查 yt-dlp 选项语义 | [yt-dlp 参数速查](<reference/yt-dlp/README.md>) → 选一个分册，并核实实际工具版本 |
 | 查早期方案、旧结果、旧目录 | [历史档案](<archive/README.md>)，只在需要追溯时打开 |
 

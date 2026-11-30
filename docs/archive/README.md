@@ -4,6 +4,7 @@
 
 只在需要追溯时打开。以下是历史快照及旧设计建议；原文里的“当前”“下一步”、操作命令和隐私保证不覆盖现行规则。按编号核验证据时，优先用[验证导航](<../verification-index.md>)，不通读历史快照。
 
+- [基线统一前快照 · 2026-12-01](<baseline-before-2026-12-01/README.md>)：完整保留旧 README 和路线，供追溯；现状已归并到根 README。
 - [GUI 统一前的历史资料](<gui-pre-unification/README.md>)：三张退役旧图、旧交互草案和 HTML 对照稿，只供追溯。
 - [进度快照 · 2026-11-17](<progress-through-2026-11-17/README.md>)：M1、日志 L1–L5、G1 实施、专项样本的历史记录。
 - [路线快照 · 2026-11-17](<roadmap-history-through-2026-11-17/README.md>)：旧队列顺序、历次检查点、原需求与工作包。

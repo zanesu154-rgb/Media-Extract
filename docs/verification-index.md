@@ -4,6 +4,7 @@
 
 按任务选一组，再从专题页打开具体编号。下面索引覆盖现有验证／设计记录；`test-plan` 也可能包含执行结果。**助手自动、用户现场、静态核对、未覆盖**要分开读；历史证据不表示本轮已重测。
 
+- [GitHub 基线与 Release 交付](<verification/production-flow/github-release-baseline.md>)：2026-12-01 文档统一、源码提交、Debug 回归及隔离 Release 构建／打包。
 - [基础策略与会话](<verification/foundations/README.md>)：G1-01/02、03a–c：格式、公共配置、请求、身份与串行会话。
 - [独立执行](<verification/isolated-execution/README.md>)：G1-03d-1–9：映射、信号桥、受控测试进程，不是生产接线。
 - [凭证实验与生产门槛](<verification/credentials/README.md>)：G1-03d-10–23：纯内存协议、虚构文件与接入条件，不是现行 M1 用法。

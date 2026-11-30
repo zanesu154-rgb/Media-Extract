@@ -4,7 +4,7 @@
 
 ## 环境与命令
 
-[CMake](<../CMakeLists.txt>) 要求 3.21+、C++20、Qt 6.8.3 Widgets、AUTOMOC。[预设](<../CMakePresets.json>)采用 Ninja、MSVC `cl.exe`、`C:/Qt/6.8.3/msvc2022_64`，并从 `VSINSTALLDIR` 查找 `SegmentHeap.cmake`。原有 x86 预设共用 x64 Qt，不视为支持目标。[字体许可](<../resources/fonts/OFL.txt>)及配套 Noto Sans SC 字体是配置输入。
+[CMake](<../CMakeLists.txt>) 要求 3.21+、C++20、Qt 6.8.3 Widgets、AUTOMOC。[预设](<../CMakePresets.json>)采用 Ninja、MSVC `cl.exe`、`C:/Qt/6.8.3/msvc2022_64`。2026-12-01 已移除 x64-debug 对 VS 内部 `SegmentHeap.cmake` 的强制引用，避免缺少该文件时配置失败。原有 x86 预设共用 x64 Qt，不视为支持目标。[字体许可](<../resources/fonts/OFL.txt>)及配套 Noto Sans SC 字体是配置输入。
 
 **Visual Studio**：打开项目文件夹，切换为 `x64-debug`，启动项选 `YtdlpGuiRelease_2.0.exe`（不是测试程序或受控 helper）。先构建再按 Ctrl+F5 不附加调试器启动；需定位断点才用 F5（附加调试器）。启动 GUI/真实下载另外按任务和授权决定。
 
@@ -44,3 +44,7 @@ ctest --test-dir out/build/x64-debug -R "^(mixed_pending|pending_batch_panel)$" 
 开发时工具可从应用目录或 PATH 定位，yt-dlp 另有开发备用路径；FFmpeg 保持已验证的完整可执行文件传参。源码目录、进程工作目录与 EXE 目录不能混用，不擅自覆盖 PATH 工具或替换正在使用的程序。工具版本与参数兼容性以真实核对为准，本页不要求执行它们。
 
 [便携脚本](<../package-portable.ps1>)、[安装脚本](<../build-installer.ps1>)、[Inno Setup 配置](<../installer/setup.iss>)和[第三方声明](<../installer/THIRD-PARTY-NOTICES.txt>)是发布入口，不是日常 Debug 流程。启用发布操作需要单独授权，先核对脚本输出位置、覆盖开关及依赖许可，不能拿缺工具警告或历史用法替代干净机器验收。
+
+## GitHub 自动构建与预览发布
+
+2026-12-01 新增[发布工作流](<../.github/workflows/windows-release.yml>)：云端 Windows 2022 + MSVC x64 + Qt 6.8.3，独立 `ci-debug` 跑离线回归后，使用 `ci-release` 构建普通 Release。`BUILD_TESTING=OFF` 和 `R08_RELEASE_CANDIDATE=OFF`；不使用本机预设，不触碰用户保留的 `x64-release`。工作流打包 Qt 运行库、字体、安装 EXE 和 SHA256，不捆绑外部媒体工具。触发方式与下载说明见[自动发布](<release.md>)；实际结果见[本轮验证](<verification/production-flow/github-release-baseline.md>)。
