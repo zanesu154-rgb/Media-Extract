@@ -4,15 +4,20 @@ Media Downloader - Third-party notices
 This application bundles and/or uses the following third-party
 components. Each component remains under its own license.
 
+The 0.6.3 CI application-runtime package bundles Qt and the UI font.
+yt-dlp, FFmpeg and FFprobe are separate prerequisites, not included
+in that package. Other locally staged distributions may bundle them
+and must include the exact tools' license and source information.
+
 1. yt-dlp
    https://github.com/yt-dlp/yt-dlp
    License: Unlicense
-   Bundled as yt-dlp.exe. Can be updated with: yt-dlp.exe -U
+   Used as yt-dlp.exe. Can be updated with: yt-dlp.exe -U
 
 2. FFmpeg / FFprobe
    https://ffmpeg.org/
    License: depends on the build (LGPL 2.1+ or GPL 2+ / GPL 3)
-   Bundled as ffmpeg.exe and ffprobe.exe.
+   Used as ffmpeg.exe and ffprobe.exe.
    The license text of the exact build used must be shipped with
    that build; see https://ffmpeg.org/legal.html
 

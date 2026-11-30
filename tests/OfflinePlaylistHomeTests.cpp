@@ -1295,9 +1295,13 @@ int main(int argc, char* argv[])
                 modal->reject();
             });
             authenticate.start(10);
-            QTimer::singleShot(6000, &anonymousLoop, &QEventLoop::quit);
+            QTimer anonymousTimeout;
+            anonymousTimeout.setSingleShot(true);
+            QObject::connect(&anonymousTimeout, &QTimer::timeout, &anonymousLoop, &QEventLoop::quit);
+            anonymousTimeout.start(6000);
             anonymousBatch->click();
             if (anonymousConfirmed && !anonymousSucceeded) anonymousLoop.exec();
+            anonymousTimeout.stop();
             if (!check(anonymousConfirmed && anonymousSucceeded && run.exists("legacy/anonymous.mp4") &&
                 savedCookie.open(QIODevice::ReadOnly) && savedCookie.readAll() == "fictional",
                 "anonymous batch uses credential-free inspection and transfer while retaining the imported file")) return 1;
@@ -1365,12 +1369,19 @@ int main(int argc, char* argv[])
             evidence.formatId = "bestvideo";
             if (!check(YtDlpAdapter::archiveRequestEvidence(evidence).isEmpty(), "selector is not exact format evidence")) return 1;
             QCheckBox* subtitles = nullptr;
-            for (auto* box : anonymousWindow.findChildren<QCheckBox*>())
+            const auto* anonymousHome = anonymousWindow.findChild<QScrollArea*>("homeScrollArea");
+            if (!check(anonymousHome, "anonymous batch uses the session workbench")) return 1;
+            for (auto* box : anonymousHome->findChildren<QCheckBox*>())
                 if (box->text() == QStringLiteral("下载字幕")) subtitles = box;
             if (!check(subtitles, "subtitle switch is present")) return 1;
             subtitles->setChecked(true);
             const auto beforeSubtitles = log->toPlainText().size();
-            if (!check(runAgain(1) && log->toPlainText().mid(beforeSubtitles).count(QStringLiteral("请求证据不足，无法确认")) == 2,
+            const bool subtitleBatchSucceeded = runAgain(1);
+            const auto subtitleEvidenceCount = log->toPlainText().mid(beforeSubtitles).count(QStringLiteral("请求证据不足，无法确认"));
+            if (!subtitleBatchSucceeded || subtitleEvidenceCount != 2)
+                std::cerr << "Subtitle fixture: batch=" << subtitleBatchSucceeded << ", evidence=" << subtitleEvidenceCount
+                    << ", checked=" << subtitles->isChecked() << '\n';
+            if (!check(subtitleBatchSucceeded && subtitleEvidenceCount == 2,
                 "subtitle request remains unverified while both downloads execute")) return 1;
 
             QFile malformed(run.filePath("history/batch-history.json"));
