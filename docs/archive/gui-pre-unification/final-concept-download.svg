@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1080" viewBox="0 0 1440 1080" role="img" aria-labelledby="title desc">
+<title id="title">Media Downloader 最终形态概念：统一下载工作区</title><desc id="desc">浅色中文桌面界面。多链接输入、下载规则、项目列表、项目详情和固定控制区。设计演示，非程序截图。</desc>
+<defs><filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="12" stdDeviation="20" flood-color="#20365c" flood-opacity=".12"/></filter><linearGradient id="thumb" x2="1" y2="1"><stop stop-color="#163c66"/><stop offset="1" stop-color="#4aa6ad"/></linearGradient></defs>
+<style>text{font-family:'Microsoft YaHei','Noto Sans SC',sans-serif;fill:#23334a;font-size:14px}.small{font-size:12px;fill:#7b8799}.muted{fill:#718096}.h{font-size:18px;font-weight:700}.label{font-size:13px;fill:#627087}.blue{fill:#2563eb}.white{fill:white}.bold{font-weight:700}.line{stroke:#e6ebf2;stroke-width:1}.field{fill:#fff;stroke:#dce3ee}.disabled{fill:#f3f5f8;stroke:#e3e8ef}</style>
+<rect width="1440" height="1080" fill="#eaf0f7"/>
+<text x="56" y="43" font-size="13" letter-spacing="2" fill="#60738e">MEDIA DOWNLOADER / PRODUCT VISION</text><text x="1384" y="43" text-anchor="end" class="small">01 · 下载工作区 / 设计演示，非已实现界面</text>
+<g filter="url(#shadow)"><rect x="40" y="65" width="1360" height="966" rx="14" fill="#f6f8fc"/></g>
+<path d="M54 65H1386Q1400 65 1400 79V116H40V79Q40 65 54 65" fill="#fff"/>
+<rect x="61" y="80" width="28" height="28" rx="8" fill="#2563eb"/><path d="M75 85v13m-5-5 5 5 5-5m-11 9h12" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+<text x="101" y="100" class="bold">Media Downloader</text><text x="275" y="100" class="small">让每一次下载，都清楚可控。</text>
+<path d="M1270 91h12m39-5v10h10V86zm49 0 10 10m0-10-10 10" fill="none" stroke="#7b8799" stroke-width="1.4"/>
+<rect x="40" y="116" width="1360" height="57" fill="white"/><path d="M40 173H1400" class="line"/>
+<text x="82" y="151" class="blue bold">下载</text><path d="M77 170h39" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/><text x="153" y="151" class="muted">历史记录</text><text x="252" y="151" class="muted">软件设置</text>
+<circle cx="1191" cy="145" r="4" fill="#22a578"/><text x="1203" y="150" class="small">工具就绪</text><rect x="1281" y="129" width="94" height="31" rx="7" class="field"/><text x="1295" y="150" font-size="12">运行日志 ↗</text>
+<!-- input card -->
+<rect x="64" y="195" width="1312" height="158" rx="10" fill="white" stroke="#e4eaf3"/>
+<text x="86" y="225" class="h">添加链接</text><text x="189" y="224" class="small">一个视频或多个链接，都在这里开始</text>
+<rect x="86" y="242" width="1037" height="62" rx="7" class="disabled"/><text x="103" y="266" fill="#9aa5b4">粘贴视频链接，每行一个…</text><text x="103" y="288" class="small">下载期间暂不可添加；当前任务参数已锁定</text>
+<rect x="1141" y="242" width="212" height="62" rx="7" fill="#e6ecf6"/><text x="1204" y="279" fill="#9aa8bd">解析并添加</text>
+<text x="86" y="332" class="label">链接范围</text><rect x="158" y="313" width="208" height="27" rx="5" class="disabled"/><text x="170" y="332" class="label">仅链接指向的视频</text><text x="343" y="332" class="small">⌄</text><text x="389" y="332" class="small">播放列表需先展开为项目，再选择下载</text>
+<!-- config -->
+<rect x="64" y="369" width="1312" height="127" rx="10" fill="white" stroke="#e4eaf3"/><text x="86" y="400" class="bold">本次下载设置</text><rect x="207" y="383" width="76" height="24" rx="12" fill="#edf3fe"/><text x="221" y="400" font-size="11" class="blue">已锁定</text><text x="1214" y="400" class="small">高级选项 ⌄</text>
+<text x="86" y="438" class="label">类型</text><rect x="128" y="418" width="161" height="32" rx="6" class="disabled"/><text x="141" y="439">视频和音频</text><text x="271" y="439" class="small">⌄</text>
+<text x="314" y="438" class="label">画质</text><rect x="355" y="418" width="168" height="32" rx="6" class="disabled"/><text x="368" y="439">最高 1080P</text><text x="503" y="439" class="small">⌄</text>
+<text x="548" y="438" class="label">容器</text><rect x="589" y="418" width="112" height="32" rx="6" class="disabled"/><text x="602" y="439">MP4</text><text x="680" y="439" class="small">⌄</text>
+<text x="730" y="438" class="label">保存到</text><rect x="788" y="418" width="565" height="32" rx="6" class="disabled"/><text x="802" y="439">D:\Downloads\Media</text><text x="1303" y="439" class="small">浏览</text>
+<text x="86" y="478" class="small">字幕：简体中文 · 人工 + 自动</text><text x="360" y="478" class="small">帧率：优先 60 FPS</text><text x="558" y="478" class="small">嵌入封面 · 写入元数据</text><text x="958" y="478" class="small">自定义格式仅覆盖对应项目，不影响其他视频</text>
+<!-- task area -->
+<rect x="64" y="512" width="854" height="322" rx="10" fill="white" stroke="#e4eaf3"/><text x="86" y="545" class="h">下载项目</text><text x="184" y="544" class="small">4 个项目 · 本轮执行 3 个</text><text x="732" y="544" class="small">移除所选</text><text x="815" y="544" class="small">清除已完成</text>
+<rect x="65" y="562" width="852" height="37" fill="#f8fafd"/><text x="86" y="586" class="label">✓</text><text x="122" y="586" class="label">标题 / 来源</text><text x="523" y="586" class="label">时长</text><text x="603" y="586" class="label">格式策略</text><text x="775" y="586" class="label">状态</text>
+<rect x="85" y="618" width="17" height="17" rx="4" fill="#2563eb"/><text x="88" y="631" class="white" font-size="12">✓</text><text x="122" y="624" class="bold">城市漫步 · 雨后的街道</text><text x="122" y="644" class="small">示例创作者 / 单个视频</text><text x="523" y="633">12:35</text><text x="603" y="633" class="muted">跟随设置</text><text x="775" y="633" fill="#178a66">✓ 已完成</text><path d="M82 657H900" class="line"/>
+<rect x="65" y="658" width="852" height="66" fill="#eef4ff"/><rect x="65" y="658" width="3" height="66" fill="#2563eb"/>
+<rect x="85" y="681" width="17" height="17" rx="4" fill="#2563eb"/><text x="88" y="694" class="white" font-size="12">✓</text><text x="122" y="687" class="bold blue">山野之间 · 一段安静的旅程</text><text x="122" y="707" class="small">示例影像 / 单个视频</text><text x="523" y="695">08:20</text><rect x="593" y="678" width="93" height="25" rx="5" fill="#e0eaff"/><text x="606" y="695" font-size="12" class="blue">自定义格式</text><text x="775" y="689" class="blue" font-size="12">下载中 · 42%</text><rect x="775" y="701" width="113" height="4" rx="2" fill="#d7e3fa"/><rect x="775" y="701" width="47" height="4" rx="2" fill="#2563eb"/>
+<rect x="85" y="745" width="17" height="17" rx="4" fill="#2563eb"/><text x="88" y="758" class="white" font-size="12">✓</text><text x="122" y="751" class="bold">摄影入门 · 光线与构图</text><text x="122" y="771" class="small">示例课堂 / 来源列表：摄影基础</text><text x="523" y="759">25:10</text><text x="603" y="759" class="muted">跟随设置</text><text x="775" y="759" class="muted">等待中</text><path d="M82 784H900" class="line"/>
+<rect x="85" y="800" width="17" height="17" rx="4" fill="white" stroke="#c9d3e1"/><text x="122" y="814">周末手记 · 留住日常</text><text x="523" y="814">06:48</text><text x="603" y="814" class="muted">跟随设置</text><text x="775" y="814" class="small">未加入本轮</text>
+<!-- details -->
+<rect x="934" y="512" width="442" height="322" rx="10" fill="white" stroke="#e4eaf3"/><text x="956" y="545" class="bold">所选项目详情</text><text x="1313" y="544" class="small">收起 ⌃</text>
+<rect x="956" y="563" width="112" height="70" rx="7" fill="url(#thumb)"/><path d="M956 622l30-37 24 25 21-16 37 39H956" fill="#96c6b4" opacity=".7"/><circle cx="1043" cy="580" r="8" fill="#f8ddb5"/><text x="1082" y="585" class="bold">山野之间</text><text x="1082" y="608" class="small">示例影像 · 08:20</text><text x="1082" y="628" class="small">当前项目 · 自定义格式</text>
+<path d="M956 650H1354" class="line"/><circle cx="964" cy="675" r="7" fill="white" stroke="#bfcbdc"/><text x="980" y="680" class="muted">跟随下载设置</text><circle cx="1145" cy="675" r="7" fill="white" stroke="#2563eb"/><circle cx="1145" cy="675" r="3" fill="#2563eb"/><text x="1161" y="680" class="blue">为此项目指定格式</text>
+<rect x="956" y="696" width="398" height="76" rx="7" fill="#f5f8fe"/><text x="971" y="720" class="bold">1080P · 60 FPS · AVC</text><text x="971" y="742" class="small">Format ID：137 · 纯视频流 + 自动匹配音频</text><text x="971" y="760" class="small">仅对本项目生效 · 预计大小 286 MiB</text>
+<text x="958" y="804" class="blue" font-size="13">专业格式信息 ›</text><text x="1234" y="804" class="small">下载期间只读</text>
+<!-- fixed action area -->
+<path d="M40 853H1400" stroke="#dbe3ef"/><rect x="40" y="854" width="1360" height="151" fill="white"/>
+<rect x="64" y="873" width="154" height="40" rx="7" fill="#eef1f6"/><text x="99" y="899" fill="#9ba7b8">开始下载（3）</text><rect x="231" y="873" width="120" height="40" rx="7" fill="#fff" stroke="#e6baba"/><text x="261" y="899" fill="#b65050">停止下载</text>
+<text x="377" y="889" class="bold">正在下载：山野之间 · 一段安静的旅程</text><text x="377" y="911" class="small">本轮已完成 1 / 3 · 失败 0 · 正在下载视频流</text><rect x="1220" y="877" width="154" height="29" rx="14" fill="#edf4ff"/><text x="1244" y="897" class="blue" font-size="12">串行执行 · 第 2 项</text>
+<rect x="64" y="931" width="1312" height="8" rx="4" fill="#e7edf7"/><rect x="64" y="931" width="551" height="8" rx="4" fill="#2563eb"/>
+<text x="64" y="965" class="bold blue">当前流 42%</text><text x="188" y="965" class="muted">5.2 MiB/s</text><text x="318" y="965" class="muted">当前流剩余 00:18</text><text x="543" y="965" class="small">保存到 D:\Downloads\Media</text><text x="1168" y="965" class="small">当前流进度 ≠ 整体进度</text>
+<text x="64" y="1022" class="small">已保存的登录来源 · 当前任务参数已冻结</text><text x="1376" y="1022" text-anchor="end" class="small">所有标题、链接与数据均为演示内容</text>
+<text x="56" y="1062" class="small">目标形态：统一入口 / 逐项目状态 / 单项格式覆盖 / 固定控制区。历史与列表展开等能力需按开发路线实现后开放。</text>
+</svg>

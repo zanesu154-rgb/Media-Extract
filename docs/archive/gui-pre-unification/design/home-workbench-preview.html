@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Media Downloader · 首页布局对照稿</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#172536;background:#e9eef4;font:14px/1.45 "Microsoft YaHei","Noto Sans SC",system-ui,sans-serif} .review{padding:16px 24px;background:#fff;border-bottom:1px solid #cdd7e3;display:flex;align-items:center;gap:16px;flex-wrap:wrap}.review b{font-size:16px}.note,.muted,small{color:#52647a}.review label{cursor:pointer;padding:5px 8px;border:1px solid #c6d2e0;border-radius:5px}.review label:has(input:checked){border-color:#185bc1;background:#edf4ff}.canvas{padding:16px 24px;overflow:auto}.window{margin:auto;width:1200px;height:760px;background:#f5f7fa;border:1px solid #bfccdb;display:grid;grid-template:44px minmax(0,1fr)/150px minmax(0,1fr);overflow:hidden;border-radius:8px;box-shadow:0 8px 28px #293f521c}.caption{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:0 16px;background:#fff;border-bottom:1px solid #d8e0ea;font-weight:700}.mark{color:#185bc1;font-size:19px}.caption small{margin-left:auto;font-weight:400}.sidebar{background:#fff;border-right:1px solid #d8e0ea;padding:18px 10px}.sidebar span{display:block;padding:9px 12px;margin-bottom:4px;border-radius:5px}.sidebar .active{background:#e9f1fe;color:#154d9d;font-weight:700}.main{min-width:0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto}.content{overflow:auto;min-height:0;padding:15px 20px}.head{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}h1,h2,h3,p{margin:0}h1{font-size:22px}h2{font-size:15px}h3{font-size:14px}.entry{border-bottom:1px solid #d8e0ea;padding-bottom:10px}.entry h2{margin-bottom:5px}.input{height:58px;padding:6px 10px;border:1px solid #c6d2e0;border-radius:5px;background:#fff;font:12px/21px Consolas,monospace;overflow:auto}.entry-actions,.rules,.actions,.footer-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.entry-actions{margin-top:7px}.btn,.field{display:inline-flex;align-items:center;min-height:28px;border-radius:5px;border:1px solid #c6d2e0;background:#fff;padding:3px 9px;white-space:nowrap;font-size:12px}.primary{background:#185bc1;border-color:#185bc1;color:#fff;font-weight:700}.disabled{background:#e9edf2;color:#52647a;border-color:#d5dee8}.rules{padding:9px 0;border-bottom:1px solid #d8e0ea}.rules .label{font-size:12px;color:#52647a}.rules .field{margin-right:4px}.path{padding:6px 0 0;display:flex;align-items:center;gap:8px}.workspace{margin-top:10px}.workhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.workgrid{display:grid;grid-template-columns:minmax(0,1fr) 290px;border:1px solid #cbd6e3;background:#fff;border-radius:7px;overflow:hidden}.list,.detail{min-width:0}.actions{padding:7px 9px}.detail{border-left:1px solid #d8e0ea;background:#fbfcfe;padding:10px 12px}.detail dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:7px 0;font-size:12px}.detail dt{color:#52647a}.detail dd{margin:0}table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:6px 10px;border-top:1px solid #e0e6ee}th{background:#f5f7fa;color:#40536b;font-weight:600}.selected{background:#edf4ff}.selected td:first-child{box-shadow:inset 3px 0 #185bc1}.check{font-size:16px;color:#185bc1}.subrow{margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.footer{background:#fff;border-top:1px solid #cdd7e3;padding:8px 20px}.footer-row{justify-content:space-between}.footer-row>div{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.progress{height:4px;background:#e3e9f1;border-radius:2px;margin-top:6px}.page:has(#small:checked) .window{width:900px;height:600px;grid-template-columns:128px minmax(0,1fr)}.page:has(#small:checked) .workgrid{grid-template-columns:minmax(0,1fr)}.page:has(#small:checked) .detail{border-left:0;border-top:1px solid #d8e0ea}.page:has(#small:checked) .content{padding-inline:14px}
+</style>
+</head>
+<body class="page">
+<header class="review"><b>首页布局对照稿</b><span class="note">静态预览 · 虚构数据 · 仅尺寸切换和滚动可交互</span><label><input type="radio" name="size" checked> 1200 × 760</label><label><input id="small" type="radio" name="size"> 900 × 600</label></header>
+<div class="canvas">
+<div class="window">
+<header class="caption"><span class="mark" aria-hidden="true">↓</span> Media Downloader <small>yt-dlp 图形客户端</small></header>
+<nav class="sidebar" aria-label="现有页面"><span class="active" aria-current="page">首页</span><span>下载任务</span><span>历史记录</span><span>软件设置</span></nav>
+<main class="main">
+<div class="content" tabindex="0" aria-label="首页滚动内容">
+<div class="head"><h1>下载视频</h1></div>
+<section class="entry" aria-label="视频链接">
+<h2>视频链接</h2>
+<div class="input">https://example.invalid/video/sample-03<br>https://example.invalid/video/sample-04</div>
+<div class="entry-actions"><span class="btn primary">添加待执行</span><span class="btn">解析视频</span><span class="btn">使用已导入 Cookie 解析…</span></div>
+</section>
+<section aria-label="下载参数">
+<div class="rules"><span class="label">下载类型</span><span class="field">视频和音频 ▾</span><span class="label">视频画质</span><span class="field">最高 1080P ▾</span><span class="label">合并输出容器</span><span class="field">MP4 ▾</span><span class="btn">高级选项 ▸</span><span class="btn">启动默认设置 ▸</span></div>
+<div class="path"><small>保存目录：D:\Media</small><span class="btn">打开文件夹</span></div>
+</section>
+<section class="workspace" aria-label="项目工作区">
+<div class="workhead"><h2>待执行链接</h2><small>共 3 项 · 已勾选 2 项</small></div>
+<div class="workgrid">
+<div class="list">
+<div class="actions"><span class="btn primary">开始待执行下载…</span><span class="btn">移除所选</span><span class="btn">清空待执行</span></div>
+<table aria-label="待执行链接示例"><thead><tr><th scope="col">输入序号</th><th scope="col">检查状态</th><th scope="col">下载</th></tr></thead><tbody>
+<tr class="selected"><td>1</td><td>未检查</td><td class="check" aria-label="已勾选">☑</td></tr><tr><td>2</td><td>未检查</td><td class="check" aria-label="已勾选">☑</td></tr><tr><td>3</td><td>未检查</td><td class="check" aria-label="未勾选">☐</td></tr>
+</tbody></table>
+</div>
+<aside class="detail"><h3>所选待执行项目详情</h3><dl><dt>输入序号</dt><dd>1</dd><dt>本次下载</dt><dd>已勾选</dd><dt>格式策略</dt><dd>自动规则</dd><dt>检查状态</dt><dd>未检查</dd></dl><span class="btn">联网检查所选…</span></aside>
+</div>
+</section>
+<div class="subrow"><span class="btn">当前输入项目（执行概览） ▸</span><small>空闲</small></div>
+<div class="subrow"><span class="btn">当前解析的专业格式 ▸</span><small>当前格式：尚未选择</small></div>
+</div>
+<footer class="footer"><div class="footer-row"><div><span class="btn disabled">开始下载</span><span class="btn disabled">取消下载</span><small>仅处理当前解析选择，不处理待执行列表</small></div><span class="btn">运行日志 ↗</span></div><div class="footer-row"><small>状态：等待开始 · 当前视频：等待开始</small><small>速度：--　剩余时间：--</small></div><div class="progress" aria-hidden="true"></div></footer>
+</main>
+</div>
+</div>
+</body>
+</html>

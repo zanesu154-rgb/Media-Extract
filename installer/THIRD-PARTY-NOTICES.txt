@@ -1,0 +1,36 @@
+Media Downloader - Third-party notices
+======================================
+
+This application bundles and/or uses the following third-party
+components. Each component remains under its own license.
+
+1. yt-dlp
+   https://github.com/yt-dlp/yt-dlp
+   License: Unlicense
+   Bundled as yt-dlp.exe. Can be updated with: yt-dlp.exe -U
+
+2. FFmpeg / FFprobe
+   https://ffmpeg.org/
+   License: depends on the build (LGPL 2.1+ or GPL 2+ / GPL 3)
+   Bundled as ffmpeg.exe and ffprobe.exe.
+   The license text of the exact build used must be shipped with
+   that build; see https://ffmpeg.org/legal.html
+
+3. Qt Framework 6.8.3
+   https://www.qt.io/
+   License: LGPL 3.0 (dynamic linking)
+   Runtime DLLs are deployed next to the executable.
+   See https://www.qt.io/licensing
+
+4. Noto Sans SC
+   https://fonts.google.com/noto
+   License: SIL Open Font License 1.1
+   Full text: resources/fonts/OFL.txt
+
+5. yt-dlp-ejs (optional, if bundled later)
+   https://github.com/yt-dlp/ejs
+   License: Unlicense (bundles MIT and ISC components)
+
+No third-party component in this folder is modified by
+Media Downloader. This notice file exists so the generated
+installer has a single place to point users to the licenses.

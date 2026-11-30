@@ -1,0 +1,85 @@
+# 生产入口接线
+
+[返回验证导航](<../../verification-index.md>) · G1-03e-1–6：请求快照、准入、一次终态和旧实例信号门禁。
+
+- [R07 保留 Cookie 时按批选择匿名下载](<r07-batch-anonymous-choice.md>) — Debug 自动回归和指定现场 R07-A1 均通过。
+- [G1-03e-1 启动边界请求快照接入](<g1-03e-1-test-plan.md>) — 单项／批量启动捕获；不提前冻结整批。
+- [G1-03e-2 共同准备／启动边界](<g1-03e-2-test-plan.md>) — 共享准备与引擎启动入口；区分直接测试和现场回归。
+- [G1-03e-3 停止中／待决定准入门禁](<g1-03e-3-test-plan.md>) — 活动下载位置占用，防止新操作覆盖。
+- [G1-03e-4 批量延时调度票据门禁](<g1-03e-4-test-plan.md>) — 批次、目标项和一次性票据隔离。
+- [G1-03e-5 生产三类终态一次结算](<g1-03e-5-test-plan.md>) — 成功、失败、取消只消费一次。
+- [G1-03e-6 已退役引擎信号隔离](<g1-03e-6-test-plan.md>) — 旧引擎实例迟到信号；不等于同实例尝试隔离。
+- [G1 收尾：既有 Cookie 样例与运行日志](<g1-closeout-cookie-log.md>) — 当轮 Debug 离线回归通过，现场 CL1、CL2 及横向重开归左全部通过。
+- [G2-01 解析与下载共用外部配置隔离](<g2-01-config-isolation.md>) — Debug 回归及现场 A1/A2 通过；未接入解析认证。
+- [G2-02a Cookie 手动清除门禁](<g2-02a-cookie-clear-guard.md>) — Debug 回归及现场 B1–B3 通过；仅观察按钮，未执行删除。
+- [G2-02b/c 解析进程终态与单次使用已导入 Cookie](<g2-02bc-inspection-cookie.md>) — 受控进程、Debug 回归和现场 C1–C3 均通过。
+- [G2-03 已导入 Cookie 对应的精确格式保护](<g2-03-exact-cookie-context.md>) — Debug 回归通过，现场 D1 通过，D2/D3 未测。
+- [G2-04a 视频画质的启动默认与本次选择](<g2-04a-startup-quality.md>) — 画质显式保存，Debug 现场 E1/E2 均通过。
+- [G2-04b 合并输出容器的启动默认与本次选择](<g2-04b-startup-container.md>) — 容器显式保存兼容旧值，Debug 现场 F1/F2 均通过。
+- [G2-04c 下载类型的启动默认与本次选择](<g2-04c-startup-mode.md>) — 显式保存兼容旧值，Debug 现场 G1/G2 均通过。
+- [G2-04d 字幕设置的启动默认与本次选择](<g2-04d-startup-subtitles.md>) — 显式保存整组，Debug 现场 H1/H2 均通过。
+- [G2-04e 后处理设置的启动默认与本次选择](<g2-04e-startup-post-processing.md>) — 显式保存整组，Debug 现场 I1/I2 均通过。
+- [G2-04f 播放列表／频道设置的启动默认与本次选择](<g2-04f-startup-playlist.md>) — 开关和数量显式保存，Debug 自动回归及现场 J1/J2 均通过。
+- [G2-04g FPS 只筛选当前解析结果](<g2-04g-parsed-fps-filter.md>) — 未新增 FPS 启动默认，Debug 自动回归及现场 K1/K2 均通过；指定 Cookie 解析样例表现一致。
+- [G2-05a 共用 yt-dlp UTF-8 启动环境](<g2-05a-child-utf8-environment.md>) — Debug 自动回归及普通解析中文标题现场 L1 均通过。
+- [G2-05b 解析与下载的登录来源提示](<g2-05b-login-source-hints.md>) — Debug 自动回归及现场 M1/M2 均通过，仅验收文案和布局。
+- [G2-05c 代理环境继承说明](<g2-05c-proxy-environment.md>) — Debug 自动回归及界面 N1 均通过；未验证实际代理路由。
+- [R20-a 待执行自动项的本地链接格式提示](<r20-a-local-link-format.md>) — Debug 自动回归及现场 P1/P2 均通过；不联网、不改变准入。
+- [R20-b 单次预检查的离线进程验证](<r20-b-isolated-inspection.md>) — 受控进程与 Debug 回归通过，该步未接入主程序。
+- [R20-c 手动检查一条待执行自动项](<r20-c-manual-single-check.md>) — Debug 自动回归及现场 Q1/Q2 均通过；仅覆盖手动单条普通检查。
+- [R08 单视频 FPS 档位筛选漏项](<r08-fps-category-filter.md>) — Debug 离线回归及原视频现场 Fps1/Fps2 均通过。
+- [R08 单视频自动推荐帧率分组](<r08-fps-recommendation-groups.md>) — Debug 离线回归及原视频现场 Fps3/Fps4 均通过。
+- [R08 当前解析的严格原声筛选](<r08-original-audio-filter.md>) — Debug 离线回归通过；现场 Aud1 通过，Aud2 未测。
+- [R08 当前解析的音频版本择优](<r08-audio-version-ranking.md>) — 仅音频推荐，Debug 离线回归通过；现场 Aud3 通过，Aud4 未测。
+- [R08 当前解析的音视频组合准入](<r08-video-audio-admission.md>) — Debug 现场 Av1 通过，Av2 未测；另有 AcFun 元数据不足的兼容性反馈。
+- [R08 音轨未确认时按原 ID 尝试](<r08-unknown-exact.md>) — 仅单视频手选并确认，不参与推荐或暂存；Debug 现场 Ac1/Ac2 均通过，未实际下载。
+- [R08 当前单视频音视频组合的编码推荐偏好](<r08-video-codec-preference.md>) — 仅在已准入候选中排序，Debug 现场 Vc1/Vc2 均通过，不含实际下载或批量。
+- [R08 无登录来源的待执行音视频项逐链接选流](<r08-batch-video-audio-selection.md>) — Debug 离线回归及现场 Bs1/Bs2 均通过。
+- [R08 已导入 Cookie 的批量逐链接选流](<r08-batch-imported-cookie.md>) — 本批默认不授权登录解析；Debug 现场 Bc1/Bc2 均通过。
+- [R08 仅浏览器来源的单进程选流探针](<r08-browser-single-process-probe.md>) — 合成数据交互、输入关闭；另有用户 Firefox 命令行 4K 对照。
+- [R08 统一单视频音视频自动选流（Firefox）](<r08-unified-firefox-selection.md>) — Debug 离线及用户现场 Fx1/Fx2 均通过；Firefox 指定样例产物为 4K。
+- [R08 待执行单视频「仅视频」统一选流](<r08-unified-video-only.md>) — Debug 离线及用户现场 Vo1/Vo2 均通过。
+- [R08 待执行单视频「仅音频」统一选流](<r08-unified-audio-only.md>) — Debug 离线及用户现场 Ao1/Ao2 均通过。
+- [R08 播放列表／频道批量范围提示](<r08-playlist-batch-scope.md>) — Debug 离线回归及隔离现场 Pl1/Pl2 均通过；只验收提示，未改列表执行。
+- [R08 当前视频显示列表位置](<r08-playlist-position.md>) — 合成协议、Debug 回归及离线样例冒烟通过，用户离线界面验收 Pi1/Pi2 均通过；真实站点未测。
+- [R08 列表条目归属](<r08-playlist-attribution.md>) — 合成样例及 Debug 回归通过，用户离线界面复验 Pa1–Pa3 均通过；不含真实站点或生产逐视频选流。
+- [R08 逐条目候选选流](<r08-playlist-offline-selection.md>) — 合成记录、Debug 回归及用户离线界面 Ps1/Ps2 均通过；未接生产。
+- [R08 独立 yt-dlp 列表交互探针](<r08-playlist-interactive-probe.md>) — 五种合成情形通过；用户确认保留现行错误策略，未接生产。
+- [R08 列表逐项选流会话](<r08-playlist-selection-session.md>) — 应用侧离线模型与批次结算测试通过。
+- [R08 列表选流会话的离线子进程验证](<r08-playlist-selection-process.md>) — 独立受控 QProcess 测试通过。
+- [R08 正式下载引擎的离线列表交互](<r08-playlist-engine-debug.md>) — 正式引擎受控测试及用户离线界面 Pe1/Pe2 均通过；真实站点未测。
+- [R08 正式引擎与独立 yt-dlp 对照](<r08-playlist-standalone-engine.md>) — 本地合成列表 3/3 通过，不含真实站点或媒体传输。
+- [R08 公开播放列表模拟选流入口](<r08-public-playlist-preview.md>) — 离线自检及用户现场 Rp1/Rp2 均通过；只验收匿名模拟，不含媒体下载。
+- [R08 列表文件产出与部分失败](<r08-playlist-local-transfer.md>) — 本地字节传输及部分失败验证通过，不含真实站点下载。
+- [R08 公开播放列表实际下载测试入口](<r08-public-playlist-download.md>) — 离线验证及用户现场 Rd1/Rd2 均通过；仅覆盖指定公开列表前两项的匿名纯视频下载。
+- [R08 主窗口离线批次文件样例](<r08-offline-batch-transfer.md>) — 受控进程和批次队列测试、用户离线界面 Bt1/Bt2 均通过；不含默认路径或真实下载。
+- [R08 主窗口公开列表批次下载测试](<r08-public-batch-transfer.md>) — 匿名门禁修复后 Debug 离线回归及用户现场 Pb1/Pb2 均通过；仅覆盖指定匿名纯视频样例，不启用默认路径。
+- [R08 默认列表兼容性对照](<r08-playlist-default-compatibility.md>) — 合成对照 4/4，确认旧规则允许合一流超限；用户已选 A。
+- [R08 严格画质上限的隔离批次](<r08-public-batch-height-cap.md>) — 离线回归和用户现场 Pc1/Pc2 均通过；仅覆盖指定隔离场景，默认路径不变。
+- [R08 隔离公开批次的列表范围](<r08-public-batch-range.md>) — 四种范围通过离线验证，用户现场 Pr1/Pr2 均通过（单视频与短列表混排）；默认路径未启用。
+- [R08 同名文件离线对照](<r08-playlist-existing-file.md>) — 独立工具 3/3 通过；保留旧文件；用户选跳过并继续。
+- [R08 同名跳过隔离批次](<r08-public-batch-shared-output.md>) — Debug 离线回归和用户现场 Pd1/Pd2 均通过（指定列表首次下载及全跳过复跑）；默认路径未启用。
+- [R08 常规目录与续传准入](<r08-playlist-resume-admission.md>) — 本地残留对照 4/4、现有生命周期回归 4/4；用户选 A，仅续传可核实残留。
+- [R08 隔离未知残留保护](<r08-public-batch-residual-gate.md>) — Debug 离线回归及用户现场 Pt1/Pt2 均通过；不启用续传或默认路径。
+- [R08 续传来源与同 ID 媒体换版](<r08-playlist-resume-identity.md>) — 本机 HTTP 对照，确认仅加条件请求头仍不足；未接程序。
+- [R08 常规匿名仅视频批次接入核对](<r08-playlist-normal-batch-readiness.md>) — 常规接线矩阵、隔离目录与停止加固、Debug 自动回归；未接默认路径。
+- [R08 首页逐条目选流试用](<r08-home-batch-trial.md>) — Debug 离线回归及用户现场 Ph1/Ph2 均通过；仅写本批新建目录，默认路径未切换。
+- [R08 隔离写入与无覆盖提交](<r08-playlist-no-overwrite-publish.md>) — Windows 合成探针 12/12，决策 A。
+- [R08 离线批次无覆盖保存样例](<r08-offline-batch-publish.md>) — Debug 自动回归及用户现场 Pp1/Pp2 均通过；仅覆盖合成样例，不接真实下载路径。
+- [R08 首页实际产物名无覆盖保存试用](<r08-home-batch-publish.md>) — 独立 Debug 入口；用户现场 Pn1/Pn2 均通过，仅覆盖指定公开短列表，不接默认路径。
+- [R08 已有内容目录无覆盖保存试用](<r08-existing-directory-publish.md>) — 仅启动器预置的隔离目标，用户现场 Px1/Px2 均通过。
+- [R08 首页按批可选逐条目选流试用](<r08-optional-home-publish.md>) — 隔离 Debug 入口，离线回归及用户现场 Pq1/Pq2 均通过，该入口不使用常规配置。
+- [R08 常规 Debug 首页按批可选保存](<r08-regular-home-publish.md>) — Ra1 现场通过，Ra2 修正受控工具后复验通过；仅覆盖隔离离线桌面样例。
+- [R08 常规首页真实样例试用](<r08-regular-home-field.md>) — 独立匿名 Debug 入口，用户现场 Rf1/Rf2 均通过，仅覆盖指定公开短列表的前两项。
+- [R08 离线短列表展开与勾选快照](<r08-offline-playlist-expansion.md>) — 受控子进程交接自动验证及桌面 Rp3/Rp4 均通过；前序固定离线样例 Re1/Re2 均通过。
+- [R08 主程序 Debug 首页离线展开](<r08-home-playlist-expansion.md>) — 首页内嵌、快照不入队，离线自动回归及桌面 Rh1/Rh2 均通过。
+- [R08 Debug 首页 YouTube 列表元数据](<r08-home-public-metadata.md>) — 离线自动通过，Rm1/Rm2 未测；不下载、不入队。
+- [R08 Debug 首页 B 站公开合集元数据](<r08-home-bilibili-collection.md>) — 位置适配离线通过；Rd2 原合集展开 5 条，Rb1/Rb2 复验均通过；不下载、不入队。
+- [R08 Debug 首页离线执行候选预览](<r08-home-playlist-candidates.md>) — 离线回归与桌面 Rc1/Rc2 均通过；无下载或入队接线。
+- [R08 候选串行模拟](<r08-home-candidate-simulation.md>) — 离线回归与桌面 Rs1/Rs2 均通过；不联网、不下载、不入队。
+- [R08 候选下载执行接线](<r08-home-candidate-download.md>) — 受控自动回归与桌面 Rx1/Rx2 均通过；未验真实媒体下载。
+- [R08 隔离 Debug 首页 B 站公开合集勾选下载](<r08-home-bilibili-selected-download.md>) — 离线闭环与启动冒烟通过，指定真实合集现场 Ry1/Ry2 均通过；后续产物使用集中目录。
+- [R08 常规首页合集勾选离线试用](<r08-regular-home-candidate-trial.md>) — Debug 全套自动回归及启动冒烟通过，桌面 Rz1/Rz2 均通过，运行中按钮置灰未观察到。
+- [R08 常规 Debug 首页公开合集共存试用](<r08-regular-home-public-candidate-trial.md>) — 现场 Rco1/Rco2 均通过；忙时按钮置灰仅有离线自动验证证据，现场未观察到。
+- [R08 无参数 Debug 首页合集勾选下载](<r08-normal-home-public-candidate.md>) — 57/57 自动回归及启动冒烟通过，现场 Rn1/Rn2 均通过；打开文件夹入口已接线，定向离线回归 2/2 通过，原生 Explorer 打开待候选桌面复验。
+- [R08 独立发布候选](<r08-release-candidate.md>) — x64 Release 优化构建及本机启动通过，Debug 回归 57/57，现场 RC1/RC2 均通过；仅本地候选验收，未正式发行。

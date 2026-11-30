@@ -1,0 +1,76 @@
+# GUI 工作区与日志窗口
+
+- [UI 阶段交接审计](<ui-handoff-audit.md>)：UI-01～UI-10 的范围、已验收证据和保留边界。
+
+[返回验证导航](<../../verification-index.md>) · G1-04/05/06：当前项目、待执行列表、折叠区、固定操作和独立日志。
+
+- [UI-40 任务优先的下载工作台](<ui-40-task-first-workbench.md>) · 自动回归及编号桌面项通过，补充复验①～③通过，④（目标图 1:1）不通过。
+- [UI-39 现有界面统一改版](<ui-39-unified-workbench.md>) · 自动回归通过，整页视觉未通过，由 UI-40 重排。
+- [UI-38 软件设置页内快速定位](<ui-38-settings-quick-jump.md>) · 自动回归通过，未单独桌面验收，已被 UI-40 分类切换替代。
+- [UI-37 下载任务队列筛选反馈](<ui-37-task-filter-feedback.md>) · Debug 自动验证及桌面 UI-37a/b 均通过。
+- [UI-36 独立运行日志窗口布局对齐](<ui-36-runtime-log-alignment.md>) · Debug 自动验证及桌面 UI-36a/b 均通过。
+- [UI-35 软件设置页布局对齐](<ui-35-settings-alignment.md>) · Debug 自动验证及桌面 UI-35a/b 均通过。
+- [UI-34 历史记录页布局对齐](<ui-34-history-workbench.md>) · Debug 自动验证及桌面 UI-34a/b 均通过。
+- [UI-33 下载任务列表信息密度](<ui-33-download-task-density.md>) · Debug 自动验证及桌面 UI-33a/b 均通过。
+- [UI-32 下载任务状态筛选](<ui-32-download-task-status-filter.md>) · Debug 自动验证及桌面 UI-32a/b 均通过。
+- [UI-31 下载任务工作台首版](<ui-31-download-workbench.md>) · Debug 自动验证及桌面 UI-31a/b 均通过。
+- [UI-30 日志导出后打开保存文件夹](<ui-30-runtime-log-export-location.md>) · Debug 自动验证及桌面 UI-30a/b 均通过。
+- [UI-29 运行日志导出确认](<ui-29-runtime-log-export-confirmation.md>) · Debug 自动验证及桌面 UI-29a/b 均通过。
+- [UI-28 运行日志导出范围](<ui-28-runtime-log-export-scope.md>) · Debug 自动验证及桌面 UI-28a/b 均通过。
+- [UI-27 运行日志空状态](<ui-27-runtime-log-empty-state.md>) · Debug 自动验证及桌面 UI-27a/b 均通过。
+- [UI-26 跟随最新日志开关](<ui-26-runtime-log-follow.md>) · Debug 自动验证及桌面 UI-26a/b 均通过。
+- [UI-25 按正文关键词筛选运行日志](<ui-25-runtime-log-keyword.md>) · Debug 自动验证及桌面 UI-25a/b 均通过。
+- [UI-24 跳到最新日志](<ui-24-runtime-log-latest.md>) · Debug 自动验证及桌面 UI-24a/b 均通过。
+- [UI-23 重置运行日志筛选](<ui-23-runtime-log-reset-filters.md>) · Debug 自动验证及桌面 UI-23a/b 均通过。
+- [UI-22 运行日志计数](<ui-22-runtime-log-count.md>) · Debug 自动验证及桌面 UI-22a/b 均通过。
+- [UI-21 按操作编号筛选运行日志](<ui-21-runtime-log-operation.md>) · Debug 自动验证及桌面 UI-21a/b 均通过。
+- [UI-20 运行日志级别筛选](<ui-20-runtime-log-level.md>) · Debug 自动验证及桌面 UI-20a/b 均通过。
+- [UI-19 命令预览的普通参数白名单](<ui-19-command-preview-allowlist.md>) · Debug 自动验证及桌面 UI-19a/b 均通过。
+- [UI-18 导出运行日志](<ui-18-runtime-log-export.md>) · Debug 自动验证及桌面 UI-18a/b 均通过。
+- [UI-17 清空运行日志](<ui-17-runtime-log-clear.md>) · Debug 自动验证及桌面 UI-17a/b 均通过。
+- [UI-16 首页链接区间距与临时保存目录](<ui-16-home-session-directory.md>) · 桌面 UI-16a/b 均通过。
+- [UI-15 软件设置集中编辑启动默认值](<ui-15-startup-default-settings.md>) · 桌面 UI-15a/b/c 均通过。
+- [UI-14 首页工作台视觉对齐](<ui-14-home-workbench-alignment.md>) · 桌面 UI-14a/b 通过，补充修正通过 Debug 回归和桌面复核。
+- [UI-13 首页视觉细节](<ui-13-home-visual-details.md>) · Debug 自动回归及桌面 UI-13a/b/c 均通过。
+- [UI-12 首页首屏密度](<ui-12-home-density.md>) · Debug 自动回归及桌面 UI-12a/b 均通过。
+- [UI-11 首页工作台](<ui-11-home-workbench.md>)：Debug 回归及桌面 UI-11a/b 通过，整页视觉差距待改进。
+- [UI-10 运行日志自动换行](<ui-10-runtime-log-wrap.md>)：Debug 自动回归及桌面 UI-10a/b 均通过。
+- [UI-09 软件设置页布局](<ui-09-settings-layout.md>)，Debug 自动回归及桌面 UI-09a/b 均通过。
+- [UI-08 历史记录页布局](<ui-08-history-layout.md>)，Debug 自动回归及桌面 UI-08a/b 均通过。
+- [UI-07 下载任务页布局](<ui-07-download-task-layout.md>)：Debug 自动回归及桌面 UI-07a/b 均通过。
+- [UI-06 首页专业格式区](<ui-06-professional-formats.md>)：Debug 自动回归及桌面 UI-06a/b 均通过。
+- [UI-05 首页固定下载区](<ui-05-fixed-download-controls.md>)：Debug 自动回归及桌面 UI-05a/b 均通过。
+- [UI-04 首页下载参数层级](<ui-04-download-options.md>)：Debug 自动回归及桌面 UI-04a/b 均通过。
+- [UI-03 首页项目工作区空间优化](<ui-03-home-project-space.md>)：Debug 自动回归及桌面 UI-03a/b 均通过。
+- [UI-02 首页工作区顺序](<ui-02-home-workspace-order.md>)：Debug 自动回归及桌面 UI-02a/b 均通过。
+- [UI-01 主窗口左侧导航](<ui-01-sidebar.md>)：Debug 自动回归及桌面 UI-01a/b 均通过。
+- [G1-04a 当前输入项目只读概览](<g1-04a-test-plan.md>) — 任务页序号、状态和基本计数。
+- [G1-04b 所选项目只读详情](<g1-04b-test-plan.md>) — 请求登记状态、选行详情与布局复验。
+- [G1-04c 当前执行项标题详情](<g1-04c-test-plan.md>) — 标题只归属当前项；切项、收尾时清除。
+- [G1-04d 当前项目安全参数详情](<g1-04d-test-plan.md>) — 已登记请求的白名单摘要。
+- [G1-04e 首页当前项目概览](<g1-04e-test-plan.md>) — 首页和原任务页同步数据、独立选行。
+- [G1-04f 首页多行链接输入](<g1-04f-test-plan.md>) — 换行、快捷键与单链接解析边界。
+- [G1-04g 首页唯一批量输入与数量确认](<g1-04g-test-plan.md>) — 计数与确认，不再设第二编辑框。
+- [G1-04h 待执行链接暂存与显式开始](<g1-04h-test-plan.md>) — 暂存不执行，成功交接后才移除。
+- [G1-04i 待执行序号列表与移除所选](<g1-04i-test-plan.md>) — 按位置移除与运行期间门禁。
+- [G1-04j 勾选待执行项](<g1-04j-test-plan.md>) — 下载勾选独立于高亮，交接勾选子集。
+- [G1-04k 共用精确格式准备](<g1-04k-test-plan.md>) — 纯值选择逻辑与原单项入口；不是混排完成。
+- [G1-04l 精确与自动项目共用待执行入口](<g1-04l-test-plan.md>) — 混排与精确项冻结；保留自动逐项配置语义。
+- [G1-04m 待执行项目只读详情](<g1-04m-test-plan.md>) — 冻结参数白名单和尚未冻结的自动项。
+- [G1-04n 下载列表头全选切换](<g1-04n-test-plan.md>) — 勾选数量与表头全选／清空，不改变高亮。
+- [G1-04o 精确项目恢复自动规则](<g1-04o-test-plan.md>) — 经确认只清除目标项冻结参数，保留其他列表状态。
+- [G1-04p 首页项目工作区分区](<g1-04p-test-plan.md>) — 暂存与执行概览同卡、状态独立；用户离线 P1～P3 通过。
+- [G1-04q 专业格式展示归属](<g1-04q-test-plan.md>) — 区分当前解析格式和高亮暂存详情；用户离线 Q1～Q3 通过。
+- [G1-04r 区分两个下载入口](<g1-04r-test-plan.md>) — 当前解析选择与勾选暂存项的作用范围提示；用户离线 R1～R3 通过。
+- [G1-04t 待执行摘要显示勾选分类](<g1-04t-test-plan.md>) — 精确与自动分类计数；用户离线 T1～T3 通过。
+- [G1-04u 清空待执行前确认](<g1-04u-test-plan.md>) — 默认否；用户离线 U1～U3 全部通过。
+- [G1-04v 追加待执行项保留高亮](<g1-04v-test-plan.md>) — 按位置保留选区与详情；用户离线 V1～V3 全部通过。
+- [G1-04w 成功交接后保留仍在暂存的高亮](<g1-04w-test-plan.md>) — 按原位置映射，原行被移除则不替选；用户离线 W1～W3 全部通过。
+- [G1-04x 确认框至内存混合批次](<g1-04x-test-plan.md>) — 组合自动回归；用户正式 Debug 首页与实际混批 X1～X3 全部通过。
+- [G1-04y 固定栏直接下载与暂存隔离](<g1-04y-test-plan.md>) — 组合自动回归通过；正式 Debug 单项 Y1（含运行中概览）及 Y2 全部通过。
+- [G1-04z 单项停止／继续与暂存隔离](<g1-04z-test-plan.md>) — 模拟状态组合回归通过；用户真实停止／继续 Z1～Z3（含同一 D 编号）全部通过。
+- [G1-04aa 确认取消整批与暂存隔离](<g1-04aa-test-plan.md>) — 离线组合回归通过；正式 Debug AA1、AA2 及 B 的部分文件保留均通过。
+- [G1-05a 专业格式信息按需展开](<g1-05a-test-plan.md>) — 折叠专业表格并保留格式状态。
+- [G1-05b 首页固定下载操作区](<g1-05b-test-plan.md>) — 滚动内容外保留原操作与进度；非跨页全局控制。
+- [G1-05c 下载高级选项按需展开](<g1-05c-test-plan.md>) — 折叠区隐藏不重置参数。
+- [G1-06 独立只读日志窗口](<g1-06-test-plan.md>) — 窗口显示、滚动和复开；非日志导出或原始采集。

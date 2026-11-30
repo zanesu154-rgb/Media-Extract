@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1380" height="995" viewBox="0 0 1380 995" role="img" aria-labelledby="title desc">
+  <title id="title">Media Downloader · 最终目标架构</title>
+  <desc id="desc">目标方案，不是现状。统一界面把用户命令交给应用层的任务服务与调度器。调度器通过各类执行器调用 yt-dlp 和 FFmpeg。状态投影、历史和日志服务向界面提供只读数据。配置按任务冻结，运行凭证单独隔离。</desc>
+  <defs>
+    <marker id="blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#315bd7"/></marker>
+    <marker id="green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#0c7866"/></marker>
+    <marker id="gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#64748b"/></marker>
+  </defs>
+  <style>
+    text{font-family:'Microsoft YaHei UI','Microsoft YaHei','Noto Sans SC',sans-serif;fill:#132341;font-size:17px}.small{font-size:14px;fill:#475a75}.head{font-size:22px;font-weight:700}.label{font-size:13px;font-weight:700;letter-spacing:1.4px;fill:#405778}.card{fill:#fff;stroke:#cfdaea;stroke-width:1.4}.flow,.read,.other{fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.flow{stroke:#315bd7;marker-end:url(#blue)}.read{stroke:#0c7866;marker-end:url(#green)}.other{stroke:#64748b;stroke-dasharray:5 5;marker-end:url(#gray)}.white{fill:white}.pale{fill:#dfe8ff}.teal{fill:#096b5a}
+  </style>
+  <rect width="1380" height="995" fill="#edf3fa"/>
+  <rect x="38" y="26" width="46" height="46" rx="12" fill="#315bd7"/>
+  <path d="M61 36v19m-7-7 7 7 7-7m-14 13h14" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="99" y="59" style="font-size:31px;font-weight:700">Media Downloader · 最终目标架构</text>
+  <rect x="1131" y="32" width="213" height="36" rx="18" fill="#dce7fd"/>
+  <text x="1237" y="55" class="small" text-anchor="middle">架构提案 · 非当前实现</text>
+  <text x="40" y="102" class="small">Qt Widgets / C++20　·　模块按职责示意，名称不是拟定的文件名</text>
+  <path d="M810 94h28" class="flow"/><text x="849" y="99" class="small">命令与调度</text>
+  <path d="M971 94h28" class="read"/><text x="1010" y="99" class="small">事件与只读状态</text>
+  <path d="M1162 94h28" class="other"/><text x="1200" y="99" class="small">配置与安全约束</text>
+
+  <rect x="36" y="126" width="1308" height="169" rx="20" fill="#e2eaf8"/>
+  <text x="56" y="153" class="label">01　界面层 · 主窗口不再直接派发下载</text>
+  <rect x="56" y="171" width="1268" height="102" rx="13" class="card"/>
+  <text x="77" y="203" class="head">统一桌面工作区 + 独立只读日志</text>
+  <text x="77" y="230">首页与下载任务　·　直播录制　·　媒体转换　·　历史与归档　·　设置与工具</text>
+  <text x="77" y="253" class="small">共用左侧导航和控件样式；页面负责收集操作意图、确认和展示，不直接持有下载进程。</text>
+
+  <rect x="36" y="340" width="1308" height="230" rx="20" fill="#e2eee9"/>
+  <text x="56" y="368" class="label">02　应用层 · 接收意图、冻结请求、分配执行、发布结果</text>
+  <rect x="56" y="389" width="282" height="157" rx="13" class="card"/>
+  <text x="74" y="422" class="head">配置与业务规则</text>
+  <text x="74" y="451" class="small">应用默认值、会话配置与单项覆盖</text>
+  <text x="74" y="477" class="small">格式、网络、输出与后处理校验</text>
+  <text x="74" y="503" class="small">执行前冻结；不回写运行中的任务</text>
+  <text x="74" y="529" class="small">凭证原文不进入请求快照</text>
+  <rect x="425" y="383" width="518" height="169" rx="14" fill="#203c86"/>
+  <text x="445" y="418" class="head white">任务服务与调度器 · 业务编排中心</text>
+  <text x="445" y="448" class="small pale">统一入队、启动、停止、重试与结算；按任务类型分派。</text>
+  <text x="445" y="477" class="small white">任务 ID 标记同一任务；执行尝试 ID 区分每次启动。</text>
+  <text x="445" y="506" class="small white">管理并发配额，拒绝旧尝试回调，每次尝试只结算一次。</text>
+  <text x="445" y="533" class="small pale">直播、点播、转换保留各自的停止和输出语义。</text>
+  <rect x="1021" y="389" width="303" height="157" rx="13" fill="#fff" stroke="#86b7a7" stroke-width="1.5"/>
+  <text x="1039" y="422" class="head teal">展示状态与记录</text>
+  <text x="1039" y="451" class="small">队列及项目详情：只读状态投影</text>
+  <text x="1039" y="477" class="small">历史与归档：结果、已核对的产物</text>
+  <text x="1039" y="503" class="small">结构化日志：关联任务与尝试</text>
+  <text x="1039" y="529" class="small teal">筛选、选行或查看不改变派发</text>
+  <path d="M620 273V383" class="flow"/>
+  <text x="635" y="325" class="small">提交操作</text>
+  <path d="M1172 389V273" class="read"/>
+  <text x="1186" y="325" class="small teal">更新页面</text>
+  <path d="M338 468H425" class="other"/>
+  <path d="M943 468H1021" class="read"/>
+
+  <rect x="36" y="627" width="1308" height="264" rx="20" fill="#e8e5f4"/>
+  <text x="56" y="654" class="label">03　执行与基础设施层 · 进程、输出和凭证按执行尝试隔离</text>
+  <path d="M596 552V594H253V674" class="flow"/>
+  <path d="M596 594H1126V674" class="flow"/>
+  <path d="M674 594V674" class="flow"/>
+  <path d="M450 720H462V610H884M871 720H884V610M1324 720H1334V610H884" class="read" style="marker-end:none"/>
+  <path d="M884 610V552" class="read"/>
+  <text x="947" y="603" class="small teal">各执行器回传进度、产物与终态</text>
+  <rect x="56" y="674" width="394" height="92" rx="13" class="card"/>
+  <text x="74" y="706" class="head">点播与列表执行器</text>
+  <text x="74" y="735" class="small">解析和选流、下载、合并与后处理</text>
+  <rect x="477" y="674" width="394" height="92" rx="13" class="card"/>
+  <text x="495" y="706" class="head">直播录制执行器</text>
+  <text x="495" y="735" class="small">录制、断线与片段处理；停止后封装</text>
+  <rect x="899" y="674" width="425" height="92" rx="13" class="card"/>
+  <text x="917" y="706" class="head">媒体转换执行器</text>
+  <text x="917" y="735" class="small">音频转换或重封装；检查目标冲突，保护原文件</text>
+  <path d="M253 766V794" class="flow"/>
+  <path d="M674 766V794" class="flow"/>
+  <path d="M1126 766V794" class="flow"/>
+  <rect x="56" y="794" width="1268" height="77" rx="13" class="card"/>
+  <text x="74" y="824" class="head">工具适配与共享安全边界</text>
+  <text x="74" y="850" class="small">QProcess / yt-dlp / FFmpeg　·　进程生命周期　·　临时凭证租用与清理　·　输出路径及归属校验　·　日志脱敏</text>
+
+  <rect x="36" y="914" width="1308" height="56" rx="15" fill="#fff" stroke="#cfdaea"/>
+  <text x="56" y="949" style="font-weight:700">演进边界</text>
+  <text x="160" y="949" class="small">先保住现有串行闭环；身份、进程、凭证与输出隔离验证后再放开并发。直播可先串行；本地图形转换范围另行确认。</text>
+</svg>

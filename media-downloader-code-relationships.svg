@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1380" height="940" viewBox="0 0 1380 940" role="img" aria-labelledby="title desc">
+  <title id="title">Media Downloader · 代码关系图</title>
+  <desc id="desc">主窗口接收首页暂存面板交接，协调批次队列和两个工具引擎。任务页只读取队列投影，不参与派发。设置和日志有独立界面，离屏测试使用真实主窗口和受控子进程。</desc>
+  <defs>
+    <marker id="blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#315bd7"/></marker>
+    <marker id="green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#0c7866"/></marker>
+    <marker id="gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#64748b"/></marker>
+  </defs>
+  <style>
+    text{font-family:'Microsoft YaHei UI','Microsoft YaHei','Noto Sans SC',sans-serif;fill:#132341;font-size:17px}.mono{font-family:Consolas,'Microsoft YaHei',monospace;font-size:15px}.small{font-size:14px;fill:#475a75}.head{font-size:22px;font-weight:700}.label{font-size:13px;font-weight:700;letter-spacing:1.4px;fill:#405778}.card{fill:#fff;stroke:#cfdaea;stroke-width:1.4}.flow,.read,.other{fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.flow{stroke:#315bd7;marker-end:url(#blue)}.read{stroke:#0c7866;marker-end:url(#green)}.other{stroke:#64748b;stroke-dasharray:5 5;marker-end:url(#gray)}.bi{marker-start:url(#blue)}.white{fill:white}.pale{fill:#dfe8ff}.teal{fill:#096b5a}.violet{fill:#54478d}
+  </style>
+  <rect width="1380" height="940" fill="#edf3fa"/>
+  <rect x="38" y="26" width="46" height="46" rx="12" fill="#315bd7"/>
+  <path d="M61 36v19m-7-7 7 7 7-7m-14 13h14" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="99" y="59" style="font-size:31px;font-weight:700">Media Downloader · 代码关系图</text>
+  <text x="40" y="102" class="small">Qt Widgets / C++20　·　实线表示主要运行路径；不展开全部类和调用</text>
+  <path d="M811 94h28" class="flow"/><text x="849" y="99" class="small">命令与调度</text>
+  <path d="M974 94h28" class="read"/><text x="1012" y="99" class="small">只读数据</text>
+  <path d="M1127 94h28" class="other"/><text x="1165" y="99" class="small">辅助输出</text>
+
+  <rect x="36" y="126" width="1308" height="209" rx="20" fill="#e2eaf8"/>
+  <text x="56" y="153" class="label">01　界面组件与主窗口</text>
+  <rect x="56" y="172" width="294" height="144" rx="13" class="card"/>
+  <text x="74" y="201" class="head">首页 · 准备下载</text>
+  <text x="74" y="227" class="mono">HomeDownloadWorkspace.h</text>
+  <text x="74" y="250" class="mono">PendingBatchPanel.h</text>
+  <text x="74" y="278" class="small">输入、参数、暂存；勾选后确认交接</text>
+  <text x="74" y="298" class="small">行高亮只决定查看哪条详情</text>
+  <rect x="466" y="165" width="477" height="157" rx="14" fill="#203c86"/>
+  <text x="486" y="197" class="head white">主窗口 · 业务编排中心</text>
+  <text x="486" y="224" class="mono pale">YtdlpGuiRelease_2.0.cpp / .h</text>
+  <text x="486" y="251" class="mono white">initializePages() · initializeStyle()</text>
+  <text x="486" y="276" class="mono white">startVideoInspection() · startBatchDownload()</text>
+  <text x="486" y="301" class="small pale">协调四个页面、解析、派发、结算、设置与凭证</text>
+  <rect x="1045" y="172" width="279" height="144" rx="13" class="card"/>
+  <text x="1063" y="201" class="head">设置与独立日志</text>
+  <text x="1063" y="228" class="mono">createSettingsPage()</text>
+  <text x="1063" y="254" class="mono">RuntimeLogWindow.h</text>
+  <text x="1063" y="281" class="small">设置有独立保存语义；日志只读，</text>
+  <text x="1063" y="301" class="small">支持筛选和脱敏导出</text>
+  <path d="M350 248H466" class="flow"/>
+  <text x="408" y="237" class="small" text-anchor="middle">确认交接</text>
+  <path d="M943 248H1045" class="other"/>
+  <text x="994" y="237" class="small" text-anchor="middle">设置 / 日志</text>
+
+  <rect x="36" y="382" width="1308" height="230" rx="20" fill="#e2eee9"/>
+  <text x="56" y="409" class="label">02　格式规则、执行状态与只读投影</text>
+  <rect x="56" y="430" width="294" height="157" rx="13" class="card"/>
+  <text x="74" y="461" class="head">格式规则与请求快照</text>
+  <text x="74" y="489" class="mono">FormatSelectionPolicy.cpp</text>
+  <text x="74" y="513" class="mono">DownloadRequest.h</text>
+  <text x="74" y="540" class="small">筛选、组合和推荐；区分精确 ID</text>
+  <text x="74" y="562" class="small">与自动规则，不负责启动工具</text>
+  <rect x="466" y="430" width="365" height="157" rx="13" class="card"/>
+  <text x="484" y="461" class="head">当前批次 · 内存状态</text>
+  <text x="484" y="489" class="mono">BatchDownloadQueue.h</text>
+  <text x="484" y="514" class="mono">bindCurrentRequest()</text>
+  <text x="484" y="538" class="mono">settleSuccess() / settleFailure()</text>
+  <text x="484" y="564" class="small">登记、计数、推进序号；不自行派发</text>
+  <rect x="968" y="425" width="356" height="167" rx="13" fill="#fff" stroke="#86b7a7" stroke-width="1.5"/>
+  <text x="986" y="456" class="head teal">下载任务页 · 只读展示</text>
+  <text x="986" y="483" class="mono">CurrentQueueOverview.h</text>
+  <text x="986" y="507" class="mono">CurrentQueuePanel.h</text>
+  <text x="986" y="534" class="small">状态筛选、计数、所选项详情</text>
+  <text x="986" y="560" class="small teal">首页概览共用数据，选区彼此独立</text>
+  <path d="M520 322V357H205V430" class="flow"/>
+  <text x="283" y="348" class="small">读取规则 / 构建请求</text>
+  <path d="M648 322V430" class="flow bi"/>
+  <text x="663" y="366" class="small">登记与结算</text>
+  <path d="M831 505H968" class="read"/>
+  <text x="900" y="493" class="small teal" text-anchor="middle">只读，不派发</text>
+
+  <rect x="36" y="647" width="1308" height="178" rx="20" fill="#e8e5f4"/>
+  <text x="56" y="673" class="label">03　外部工具与结果</text>
+  <rect x="56" y="687" width="394" height="117" rx="13" class="card"/>
+  <text x="74" y="718" class="head">解析引擎</text>
+  <text x="74" y="745" class="mono">YtDlpEngine.cpp · inspectImpl()</text>
+  <text x="74" y="775" class="small">QProcess 调用 yt-dlp；读取 JSON 元数据</text>
+  <rect x="466" y="687" width="477" height="117" rx="13" class="card"/>
+  <text x="484" y="718" class="head">下载引擎</text>
+  <text x="484" y="745" class="mono">YtDlpDownloadEngine.cpp · startDownload()</text>
+  <text x="484" y="775" class="small">启动 yt-dlp；接收进度与终态，按需使用 FFmpeg</text>
+  <rect x="968" y="687" width="356" height="117" rx="13" class="card"/>
+  <text x="986" y="718" class="head">最近结果与历史</text>
+  <text x="986" y="744" class="mono">RecentBatchResult.h</text>
+  <text x="986" y="766" class="mono">BatchHistoryStore.h</text>
+  <text x="986" y="789" class="small">会话结果；符合条件的 Debug 批次历史</text>
+  <path d="M482 322V371H46V635H250V687" class="flow bi"/>
+  <text x="74" y="628" class="small">解析请求 ↔ 元数据结果</text>
+  <path d="M854 322V364H902V685H861" class="flow bi"/>
+  <text x="916" y="633" class="small" text-anchor="end">派发 ↔ 进度与终态</text>
+  <path d="M756 587V633H1138V687" class="other"/>
+  <text x="1082" y="625" class="small" text-anchor="middle">批次收尾时由主窗口汇总</text>
+
+  <rect x="36" y="846" width="1308" height="68" rx="15" fill="#fff" stroke="#cfdaea"/>
+  <text x="56" y="875" style="font-weight:700">构建与验证</text>
+  <text x="178" y="875" class="small">CMakeLists.txt 定义主程序和测试；OfflinePlaylistHomeTests.cpp 用真实主窗口做离屏测试。</text>
+  <text x="178" y="897" class="small">独立串行会话、信号桥、凭证租约等实验不等同于当前程序的运行路径。</text>
+</svg>
