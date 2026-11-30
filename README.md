@@ -6,9 +6,9 @@ Windows x64 媒体下载客户端，基于 Qt Widgets、C++20 和 QProcess，调
 
 当前源码为 **UI-40 任务工作台及其设置补充**：默认进入「下载任务」，集中输入、规则、待执行／当前执行列表、右侧详情及固定操作栏；历史、设置分类及独立日志保留各自入口。默认解析帧率支持显式保存、下次解析匹配与回退，不影响批次自动选流。
 
-[UI-40 验证记录](<docs/verification/workspace/ui-40-task-first-workbench.md>)记载：此前整页视觉复验①～③通过、④不通过；重建及设置补充后曾全套 Debug 57/57 通过，最后两列布局调整定向 1/1 通过，未再次跑全套。**新版 Windows 桌面视觉和设置复验待完成**，既有离屏证据不等于最终视觉通过。
+[UI-40 验证记录](<docs/verification/workspace/ui-40-task-first-workbench.md>)保留此前桌面复验①～③通过、④不通过的结论。2026-12-01 本地全套 Debug **57/57**、标签云端全套 **57/57** 通过；普通 Release 编译、打包与启动检查通过。**新版 Windows 桌面视觉和设置复验待完成**，自动构建不等于最终视觉验收。
 
-本轮统一文档并建立 GitHub 自动构建与预览发布，执行结果写入 [交付验证记录](<docs/verification/production-flow/github-release-baseline.md>)。旧检查点完整保留于[历史快照](<docs/archive/baseline-before-2026-12-01/README.md>)。
+本轮已统一文档并打通 GitHub 自动构建与预览发布；[v0.6.3-preview.1](https://github.com/zanesu154-rgb/Media-Extract/releases/tag/v0.6.3-preview.1) 已发布，执行结果见 [交付验证记录](<docs/verification/production-flow/github-release-baseline.md>)。旧检查点完整保留于[历史快照](<docs/archive/baseline-before-2026-12-01/README.md>)。
 
 ## 能力与边界
 

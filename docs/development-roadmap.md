@@ -4,11 +4,11 @@
 
 ## 1. 统一执行入口与当前检查点
 
-**当前任务：统一项目基线，提交到 zanesu154-rgb/Media-Extract，并完成自动 Release 构建。** 用户于 2026-12-01 明确授权。范围限文档、构建／打包／工作流及必要修复，不扩展下载功能，不触碰用户保留的 `x64-release` 或真实凭证。
+**本轮已完成：统一项目基线，提交到 zanesu154-rgb/Media-Extract，并打通自动 Release 构建及预览发布。** 用户于 2026-12-01 明确授权。范围限文档、构建／打包／工作流及必要修复，不扩展下载功能，不触碰用户保留的 `x64-release` 或真实凭证。
 
-执行顺序：核对源码与文档 → 归档旧检查点并更新现状 → 接入 Debug 回归和隔离 Release 打包 → 提交到目标仓库 → 触发并检查一次 GitHub 构建和预览发行。实际结果见[本轮验证](<verification/production-flow/github-release-baseline.md>)。
+已交付 0.6.3 预览标签、源码、文档、Debug 回归和隔离 Release 打包／自动发布；本地及云端全套均 57/57，发布附件齐全。实际结果见[本轮验证](<verification/production-flow/github-release-baseline.md>)。
 
-**产品返回点：UI-40④ 与设置补充的 Windows 实机复验。** 前次①～③通过、④不通过；新版工作台、规则展开及设置布局的离屏测试已有记录，但尚未取得最新桌面通过反馈。以[UI-40 验证页](<verification/workspace/ui-40-task-first-workbench.md>)末尾步骤为准，不自行开始下一项功能。
+**唯一下一动作：UI-40④ 与设置补充的 Windows 实机复验，等待用户安排。** 前次①～③通过、④不通过；新版工作台、规则展开及设置布局的离屏测试已有记录，但尚未取得最新桌面通过反馈。以[UI-40 验证页](<verification/workspace/ui-40-task-first-workbench.md>)末尾步骤为准，不自行开始下一项功能。
 
 ### 已完成主线及保留边界
 

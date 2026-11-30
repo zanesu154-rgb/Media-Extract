@@ -1,6 +1,6 @@
 # GitHub 构建与预览发布
 
-2026-12-01 基线，项目版本 0.6.3。仓库：[Media-Extract](https://github.com/zanesu154-rgb/Media-Extract)。
+2026-12-01 基线，项目版本 0.6.3。已发布 [v0.6.3-preview.1](https://github.com/zanesu154-rgb/Media-Extract/releases/tag/v0.6.3-preview.1)，[标签工作流](https://github.com/zanesu154-rgb/Media-Extract/actions/runs/46461303360) 已成功。仓库：[Media-Extract](https://github.com/zanesu154-rgb/Media-Extract)。
 
 ## 工作流与产物
 
