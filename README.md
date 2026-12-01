@@ -6,7 +6,7 @@ Windows x64 媒体下载客户端，基于 Qt Widgets、C++20 和 QProcess，调
 
 当前源码包含 **Issue #3 工作台修正**。添加链接弹窗的输入框随窗口伸缩，待执行行只在首列提供下载勾选。单项和批量解析均可选择匿名或已导入的 Cookie。专业格式按任务显示，应用后保存在原任务。底栏保留两个下载操作，进度和状态在「当前执行」查看。设置中保存的默认解析帧率仅用于当前解析。详情和验收步骤见[Issue #3 验收](<docs/verification/workspace/issue-3-workbench.md>)。
 
-Issue #3 的五项已通过桌面验收。AcFun 原生 HLS 的自动推荐与单条、混合批次下载已修复，真实站点音画待复验。见 [Issue #5 验证](<docs/verification/production-flow/issue-5-acfun-download.md>)。
+Issue #3 的五项已通过桌面验收。用户已确认 AcFun 原生 HLS 的直接单条下载，以及先解析但保留自动选流的混合批次均通过实机验收。见 [Issue #5 验证](<docs/verification/production-flow/issue-5-acfun-download.md>)。
 
 [UI-40 验证记录](<docs/verification/workspace/ui-40-task-first-workbench.md>)保留此前桌面复验①～③通过、④不通过的结论。2026-12-01 本地全套 Debug **57/57**、标签云端全套 **57/57** 通过；该预览构建的普通 Release 编译、打包与启动检查通过。**新版 Windows 桌面视觉和设置复验待完成**，自动构建不等于最终视觉验收。
 

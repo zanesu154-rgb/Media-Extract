@@ -4,9 +4,9 @@
 
 ## 1. 统一执行入口与当前检查点
 
-**当前交付为 [Issue #5 AcFun 自动下载](https://github.com/zanesu154-rgb/Media-Extract/issues/5)。** Issue #3 的五项已通过用户桌面验收。当前修复补足 AcFunVideo 原生 HLS 在无编码元数据时的自动推荐和逐链接选流。参见[复验步骤](<verification/production-flow/issue-5-acfun-download.md>)。
+**最近完成 [Issue #5 AcFun 自动下载](https://github.com/zanesu154-rgb/Media-Extract/issues/5)。** 用户已确认直接单条下载，以及先解析但保留自动选流的混合批次均通过。参见[验收记录](<verification/production-flow/issue-5-acfun-download.md>)。
 
-**当前下一动作是等待 Issue #5 实机确认。** 通过后进行 R20 的逐链接失败诊断，先让任务详情显示能可靠归类的脱敏原因。详细顺序见 [Issue #5 后续开发](<verification/production-flow/issue-5-acfun-download.md#下一项开发>)。
+**下一项开发为 R20 的逐链接失败诊断。** 先让任务详情显示能可靠归类的脱敏原因。详细顺序见 [Issue #5 后续开发](<verification/production-flow/issue-5-acfun-download.md#下一项开发>)。
 
 ### 已完成主线及保留边界
 

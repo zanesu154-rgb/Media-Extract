@@ -8,7 +8,7 @@
 
 [Issue #3](https://github.com/zanesu154-rgb/Media-Extract/issues/3) 补充 R02 和 R20。链接弹窗输入框随高度伸缩，下载勾选仅首列有效。单项和批量解析均提供匿名及已导入 Cookie 选项。AcFun 下载问题由用户另行跟进。
 
-[Issue #5](https://github.com/zanesu154-rgb/Media-Extract/issues/5) 补充 R08 的 AcFun 点播选流。原生 HLS 缺少编码元数据时，受限回退到当前单视频原 ID，现场覆盖单条与混合批次。见[验证页](<../verification/production-flow/issue-5-acfun-download.md>)。
+[Issue #5](https://github.com/zanesu154-rgb/Media-Extract/issues/5) 补充 R08 的 AcFun 点播选流。原生 HLS 缺少编码元数据时，受限回退到当前单视频原 ID。用户已确认直接单条下载和保留自动选流的混合批次均通过实机验收。见[验证页](<../verification/production-flow/issue-5-acfun-download.md>)。
 
 ## 5. 需求归并账
 
