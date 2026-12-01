@@ -169,11 +169,12 @@ int main(int argc, char* argv[])
     };
     const auto setLinkInputVisible = [](QWidget& main, bool visible) {
         auto* addLinks = main.findChild<QPushButton*>("workbenchAddLinks");
-        auto* linkBlock = main.findChild<QWidget*>("homeLinkBlock");
-        if (!addLinks || !linkBlock || !addLinks->isVisible() || !addLinks->isEnabled() || !addLinks->isCheckable()) return false;
-        if (addLinks->isChecked() != visible) addLinks->click();
+        auto* dialog = main.findChild<QDialog*>("workbenchLinkDialog");
+        if (!addLinks || !dialog || !addLinks->isVisible() || !addLinks->isEnabled()) return false;
+        if (visible && !dialog->isVisible()) addLinks->click();
+        if (!visible && dialog->isVisible()) dialog->reject();
         QApplication::processEvents();
-        return addLinks->isChecked() == visible && linkBlock->isVisible() == visible;
+        return dialog->isVisible() == visible;
     };
     const auto boundsIn = [](const QWidget* view, const QWidget* widget) {
         return QRect(widget->mapTo(view, QPoint{}), widget->size());
@@ -194,9 +195,9 @@ int main(int argc, char* argv[])
     }
     // Full app crop of the workbench SVG: x=30..1570, y=55..1014, including the bottom status strip.
     const QSize targetCaptureSize(1540, 959);
-    const auto capture = [&](const char* name, QSize expectedSize = {}) {
+    const auto capture = [&](const char* name, QSize expectedSize = {}, QWidget* subject = nullptr) {
         if (captureDirectory.isEmpty()) return true;
-        const QPixmap pixels = window.grab();
+        const QPixmap pixels = (subject ? subject : &window)->grab();
         if (expectedSize.isValid() && !check(pixels.size() == expectedSize, "capture exact target pixel dimensions"))
             return false;
         QFile image(QDir(captureDirectory).filePath(QString::fromLatin1(name)));
@@ -219,38 +220,30 @@ int main(int argc, char* argv[])
         QApplication::processEvents();
         if (!check(scroll && scroll->widget(), "home workspace has its existing scroll area")) return 1;
         auto* content = scroll->widget();
-        const auto headingY = [content](const QString& title) {
-            for (auto* label : content->findChildren<QLabel*>())
-                if (label->text() == title) return label->mapTo(content, QPoint{}).y();
-            return -1;
-        };
-        const auto* linkBlock = content->findChild<QWidget*>("homeLinkBlock");
-        const auto* addLinks = content->findChild<QPushButton*>("workbenchAddLinks");
-        if (!check(linkBlock && !linkBlock->isVisible() && addLinks && addLinks->isVisible() && !addLinks->isChecked() &&
-            setLinkInputVisible(window, true), "Add Links reveals the initially collapsed input within the workbench scroll area")) return 1;
-        const auto inputY = headingY(QStringLiteral("视频链接"));
+        auto* linkDialog = window.findChild<QDialog*>("workbenchLinkDialog");
+        auto* input = linkDialog ? linkDialog->findChild<QPlainTextEdit*>("urlInputEdit") : nullptr;
+        auto* clearLinks = linkDialog ? linkDialog->findChild<QPushButton*>("workbenchClearLinks") : nullptr;
         const auto* options = content->findChild<QWidget*>("homeOptionsBlock");
         const auto* folder = content->findChild<QPushButton*>("openHomeOutputFolder");
-        if (!check(options && folder && inputY >= 0 && options->isAncestorOf(folder) &&
-            boundsIn(content, linkBlock).bottom() < boundsIn(content, options).top() &&
-            boundsIn(content, options).bottom() < boundsIn(content, pendingTab).top() &&
-            boundsIn(content, pendingTab).bottom() < boundsIn(content, views).top(),
-            "expanded links push down the rules strip, queue toolbar and task block in order")) return 1;
+        QApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
+        QApplication::processEvents();
+        const auto before = boundsIn(content, views);
+        if (!check(linkDialog && input && clearLinks && !linkDialog->isVisible() && !scroll->isAncestorOf(input) &&
+            setLinkInputVisible(window, true) && linkDialog->isModal() && input->isVisible(),
+            "Add Links opens a separate modal with a visible editor")) return 1;
+        if (!check(boundsIn(content, views) == before, "opening the modal does not reflow the workbench")) return 1;
+        input->setPlainText(QStringLiteral("https://example.invalid/draft"));
+        if (!capture("workbench-link-dialog.png", {}, linkDialog)) return 1;
+        clearLinks->click();
+        if (!check(input->toPlainText().isEmpty() && setLinkInputVisible(window, false) &&
+            options && folder && options->isAncestorOf(folder) &&
+            boundsIn(content, options).bottom() < boundsIn(content, pendingTab).top(),
+            "clearing the dialog draft leaves the workbench geometry intact")) return 1;
         const auto buttonWithText = [content]<typename Button>(const QString& text) -> Button* {
             for (auto* button : content->findChildren<Button*>())
                 if (button->text() == text) return button;
             return nullptr;
         };
-        auto* input = content->findChild<QPlainTextEdit*>("urlInputEdit");
-        const auto* addPending = buttonWithText.operator()<QPushButton>(QStringLiteral("添加待执行"));
-        const QLabel* inputHeading = nullptr;
-        for (const auto* label : content->findChildren<QLabel*>())
-            if (label->text() == QStringLiteral("视频链接")) inputHeading = label;
-        if (!check(input && addPending && inputHeading &&
-            addPending->mapTo(content, QPoint{}).y() - input->mapTo(content, QPoint{}).y() - input->height() >
-            input->mapTo(content, QPoint{}).y() - inputY - inputHeading->height(),
-            "extra spacing below the link editor balances the visible gap above it")) return 1;
-
         auto* sessionDirectory = content->findChild<QPushButton*>("setSessionDownloadDirectory");
         const QDir run(output->path());
         const auto originalDirectory = run.filePath("legacy");
@@ -377,43 +370,16 @@ int main(int argc, char* argv[])
             "horizontal scrolling exposes the last format column")) return 1;
         formatToggle->click();
         QApplication::processEvents();
-        const auto* progress = pages->currentWidget()->findChild<QProgressBar*>("downloadProgressBar");
-        if (!check(progress && progress->isVisible() && !scroll->isAncestorOf(progress) &&
-            scroll->verticalScrollBar()->maximum() > 0, "download controls are visible outside the scroll area")) return 1;
-        const auto* controls = progress->parentWidget();
-        const auto* status = controls->findChild<QLabel*>("downloadStatusLabel");
-        auto* video = controls->findChild<QLabel*>("downloadCurrentVideoLabel");
-        const auto* hint = controls->findChild<QLabel*>("workbenchFooterHint");
-        const auto rect = [controls, &boundsIn](const QWidget* widget) { return boundsIn(controls, widget); };
-        if (!check(status && video && hint && !hint->text().isEmpty() &&
-            fullyVisibleIn(controls, status) && fullyVisibleIn(controls, video) &&
-            fullyVisibleIn(controls, hint) && fullyVisibleIn(controls, progress) &&
-            !rect(status).intersects(rect(video)) && !rect(progress).intersects(rect(status)) &&
-            !rect(progress).intersects(rect(video)) && !rect(progress).intersects(rect(hint)),
-            "fixed footer keeps guidance, status, title and progress visible without overlap at minimum size")) return 1;
-        const QPushButton* startDownload = nullptr;
-        const QPushButton* cancelDownload = nullptr;
-        for (const auto* button : controls->findChildren<QPushButton*>())
-        {
-            if (button->text() == QStringLiteral("开始下载")) startDownload = button;
-            if (button->text() == QStringLiteral("取消下载")) cancelDownload = button;
-        }
+        const auto* controls = pages->currentWidget()->findChild<QFrame*>("homeFixedBar");
         const auto* logButton = window.findChild<QPushButton*>("openRuntimeLogButton");
-        if (!check(startDownload && cancelDownload && startDownload->size() == cancelDownload->size() &&
-            startDownload->height() >= startDownload->sizeHint().height() &&
-            cancelDownload->height() >= cancelDownload->sizeHint().height() &&
-            logButton && !controls->isAncestorOf(logButton) && window.menuWidget() == nullptr && progress->height() == 10,
-            "equal download actions, thin progress and standalone status bar with log entry")) return 1;
-        const auto initialTitle = video->text();
-        video->setText(QStringLiteral("当前视频：") + QString(120, QChar(0x4e2d)));
-        QApplication::processEvents();
-        if (!check(rect(video).bottom() < rect(progress).top() && controls->rect().contains(rect(progress)),
-            "a long title does not overlap the fixed progress bar")) return 1;
-        video->setText(initialTitle);
-        QApplication::processEvents();
-        const auto progressPosition = progress->mapTo(&window, QPoint{});
+        if (!check(controls && controls->isVisible() && !scroll->isAncestorOf(controls) &&
+            controls->findChildren<QPushButton*>().size() == 2 &&
+            !controls->findChild<QLabel*>() && !controls->findChild<QProgressBar*>() &&
+            logButton && !controls->isAncestorOf(logButton),
+            "fixed footer contains only the two batch controls")) return 1;
+        const auto controlsPosition = controls->mapTo(&window, QPoint{});
         scroll->verticalScrollBar()->setValue(scroll->verticalScrollBar()->maximum());
-        if (!check(progress->mapTo(&window, QPoint{}) == progressPosition, "scrolling does not move fixed download controls")) return 1;
+        if (!check(controls->mapTo(&window, QPoint{}) == controlsPosition, "scrolling does not move fixed download controls")) return 1;
         scroll->verticalScrollBar()->setValue(0);
         const auto first = navigation->visualItemRect(navigation->item(0));
         const auto last = navigation->visualItemRect(navigation->item(3));
@@ -889,6 +855,97 @@ int main(int argc, char* argv[])
                 });
                 batchMenu->showMenu();
             };
+            {
+                pending->clear();
+                const QStringList tasks{"https://example.invalid/issue1-slow", "https://example.invalid/issue1-first",
+                    "https://example.invalid/issue1-second", "https://example.invalid/issue1-failure",
+                    "https://example.invalid/issue1-unchecked"};
+                if (!check(setLinkInputVisible(window, true), "link dialog opens for parse fixture")) return 1;
+                input->setPlainText(tasks.join(u'\n'));
+                add->click();
+                if (!check(!input->isVisible() && pending->urls() == tasks &&
+                    setLinkInputVisible(window, true), "dialog stages all links and closes")) return 1;
+                window.findChild<QPushButton*>("workbenchClearLinks")->click();
+                if (!check(input->toPlainText().isEmpty() && pending->urls() == tasks &&
+                    setLinkInputVisible(window, false), "clearing the link draft leaves staged rows intact")) return 1;
+
+                pending->table->item(4, 2)->setCheckState(Qt::Unchecked);
+                pending->table->selectRow(1);
+                const auto checkBoxCell = pending->table->visualItemRect(pending->table->item(0, 2));
+                pending->table->selectRow(0);
+                if (!check(checkBoxCell == pending->table->visualItemRect(pending->table->item(0, 2)) &&
+                    pending->table->horizontalHeader()->visualIndex(2) == 0,
+                    "pending highlight preserves checkbox geometry in the first column")) return 1;
+                auto* tableViewport = pending->table->viewport();
+                const QPoint center = checkBoxCell.center();
+                const auto clickCheckbox = [&] {
+                    QMouseEvent click(QEvent::MouseButtonPress, center, tableViewport->mapToGlobal(center),
+                        Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+                    QApplication::sendEvent(tableViewport, &click);
+                    QMouseEvent release(QEvent::MouseButtonRelease, center, tableViewport->mapToGlobal(center),
+                        Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+                    QApplication::sendEvent(tableViewport, &release);
+                };
+                clickCheckbox();
+                if (!check(pending->table->item(0, 2)->checkState() == Qt::Unchecked,
+                    "the centered indicator toggles the checkbox via mouse input")) return 1;
+                clickCheckbox();
+                const auto* menu = batchMenu->menu();
+                QAction* parse = nullptr;
+                for (auto* action : menu->actions())
+                    if (action->text() == QStringLiteral("解析所选视频")) parse = action;
+                if (!check(parse, "batch menu has parse action")) return 1;
+                triggerBatchMenuAction(parse);
+                using State = PendingBatchPanel::ParseState;
+                if (!check(pending->inspection(0)->state == State::Parsing && pending->cancelCheckButton->isEnabled(),
+                    "checked parsing starts in table order")) return 1;
+                pending->table->selectRow(1);
+                if (!check(!pending->cancelCheckButton->isEnabled(), "stop is scoped to the active row")) return 1;
+                pending->table->selectRow(0);
+                pending->cancelCheckButton->click();
+                const auto awaitParse = [&](int row, State state) {
+                    QEventLoop loop;
+                    QTimer poll;
+                    QObject::connect(&poll, &QTimer::timeout, &loop, [&] {
+                        if (pending->inspection(row)->state == state && pending->precheckButton->isEnabled()) loop.quit();
+                    });
+                    QTimer::singleShot(4000, &loop, &QEventLoop::quit);
+                    poll.start(10);
+                    loop.exec();
+                    return pending->inspection(row)->state == state && pending->precheckButton->isEnabled();
+                };
+                if (!check(awaitParse(3, State::Failed) && pending->inspection(0)->state == State::Stopped &&
+                    pending->inspection(1)->state == State::Parsed && pending->inspection(2)->state == State::Parsed &&
+                    pending->inspection(4)->state == State::Unparsed && executionTable->model()->rowCount() == 0,
+                    "batch parse continues after a stopped item and leaves unchecked links and execution untouched")) return 1;
+                auto* formatTable = window.findChild<QTableWidget*>("formatsTable");
+                const auto matchesFormat = [&](const QString& id) {
+                    return formatTable && formatTable->rowCount() == 1 && formatTable->item(0, 0)->text() == id;
+                };
+                pending->table->selectRow(1);
+                if (!check(matchesFormat("first") && pending->formatButton->isEnabled(), "first task loads its own formats")) return 1;
+                if (!capture("workbench-parse-status.png")) return 1;
+                pending->table->selectRow(2);
+                if (!check(matchesFormat("second"), "switching tasks loads the second task's formats")) return 1;
+                pending->table->selectRow(4);
+                if (!check(formatTable->rowCount() == 0 && !pending->formatButton->isEnabled(),
+                    "unparsed selection cannot use previous formats")) return 1;
+                pending->table->selectRow(1);
+                pending->precheckButton->click();
+                if (!check(awaitParse(1, State::Parsed) && matchesFormat("first"), "detail parse refreshes only the selected task")) return 1;
+                auto* allowPlaylist = window.findChild<QCheckBox*>("workbenchPlaylistCheck");
+                if (!check(allowPlaylist && allowPlaylist->isChecked(), "ordinary playlist rule remains on")) return 1;
+                for (auto* button : scroll->findChildren<QPushButton*>())
+                    if (button->text() == QStringLiteral("应用所选格式到任务")) button->click();
+                if (!check(pending->urls() == tasks && pending->exactFormatId(1) == "first" &&
+                    pending->exactFormatId(2).isEmpty() && allowPlaylist->isChecked(),
+                    "applying a single-video format updates the task without changing the general playlist rule")) return 1;
+                pending->clear();
+                if (!check(pending->append({url, secondUrl, thirdUrl}), "restore ordinary staging fixture")) return 1;
+                pending->table->item(2, 2)->setCheckState(Qt::Unchecked);
+                input->setPlainText(url);
+                scroll->verticalScrollBar()->setValue(0);
+            }
             for (int row : {2, 1})
             {
                 pending->table->selectRow(row);
@@ -920,6 +977,7 @@ int main(int argc, char* argv[])
             window.resize(originalSize);
             if (!check(setLinkInputVisible(window, true) && input->toPlainText() == url,
                 "reopening Add Links restores the editor for further work")) return 1;
+            if (!setLinkInputVisible(window, false)) return 1;
             auto* folder = window.findChild<QPushButton*>("openHomeOutputFolder");
             if (!check(folder && folder->isEnabled(), "existing ordinary output can be opened")) return 1;
             QDesktopServices::setUrlHandler("file", &receiver, "capture");
@@ -950,8 +1008,11 @@ int main(int argc, char* argv[])
                     box->accept();
                 }
             });
+            if (!setLinkInputVisible(window, true)) return 1;
             respond.start(10);
             login->click();
+            respond.stop();
+            if (!setLinkInputVisible(window, false)) return 1;
             QObject::disconnect(connection);
             if (!check(refused && !started && openTrial->isEnabled(), "missing imported Cookie does not start a process or block public candidate entry")) return 1;
         }
@@ -1050,6 +1111,7 @@ int main(int argc, char* argv[])
         QPushButton* stage = nullptr;
         for (auto* button : window.findChildren<QPushButton*>())
             if (button->text() == QStringLiteral("添加待执行")) stage = button;
+        if (!setLinkInputVisible(window, true)) return 1;
         input->setPlainText(QStringLiteral("https://playlist.example.test/g4-partial"));
         if (!stage || !stage->isEnabled()) return 1;
         stage->click();
@@ -1060,6 +1122,7 @@ int main(int argc, char* argv[])
         const auto before = candidates.entryList({"MediaDownloader-R08-*"}, QDir::Dirs);
         bool busyDisabled = false;
         bool showedExecution = false;
+        bool executionSelectionStable = false;
         bool success = false;
         const bool captureExecution = !captureDirectory.isEmpty();
         const auto beforeExecutionCapture = window.size();
@@ -1076,13 +1139,22 @@ int main(int argc, char* argv[])
             if (views->currentIndex() == 1 && executionTab->isChecked() && executionTable->model()->rowCount() > 0)
             {
                 showedExecution = true;
+                if (!executionSelectionStable && !QApplication::activeModalWidget())
+                {
+                    const auto cell = executionTable->model()->index(0, 0);
+                    const QRect before = executionTable->visualRect(cell);
+                    executionTable->selectRow(0);
+                    executionSelectionStable = before.isValid() && before == executionTable->visualRect(cell);
+                    executionTable->clearSelection();
+                    executionSelectionStable &= before == executionTable->visualRect(cell);
+                }
                 if (captureExecution && !executionCaptureAttempted && !QApplication::activeModalWidget())
                 {
                     // Capture only after the production UI has consumed the controlled process progress record.
-                    const auto* percent = window.findChild<QLabel*>("homeProgressPercent");
+                    const auto* status = window.findChild<QLabel*>("downloadStatusLabel");
                     for (const auto* engine : window.findChildren<YtDlpDownloadEngine*>())
                     {
-                        if (engine->state() != DownloadState::Downloading || !percent || percent->text() != QStringLiteral("42%")) continue;
+                        if (engine->state() != DownloadState::Downloading || !status || !status->text().endsWith(QStringLiteral("42%"))) continue;
                         executionCaptureAttempted = true;
                         executionTable->selectRow(0);
                         executionCaptureSaved = capture("workbench-target-execution.png", targetCaptureSize);
@@ -1118,10 +1190,10 @@ int main(int argc, char* argv[])
         {
             if (!check(executionCaptureSaved, "target crop was saved while the controlled batch was downloading")) return 1;
             window.resize(beforeExecutionCapture);
-            if (!check(setLinkInputVisible(window, true), "restore link editor after running fixture crop")) return 1;
+
         }
-        if (!check(showedExecution && selectQueue(1) && recent->isVisible() && recent->isEnabled(),
-            "a running ordinary batch reveals Current Execution and completion enables its read-only result")) return 1;
+        if (!check(showedExecution && executionSelectionStable && selectQueue(1) && recent->isVisible() && recent->isEnabled(),
+            "execution selection preserves cell geometry and completion enables its read-only result")) return 1;
         const auto verifyRecent = [&] {
             bool verified = false;
             QTimer::singleShot(0, &window, [&] {
@@ -1273,7 +1345,7 @@ int main(int argc, char* argv[])
             QTimer authenticate;
             QObject::connect(&authenticate, &QTimer::timeout, &anonymousLoop, [&] {
                 auto* modal = qobject_cast<QDialog*>(QApplication::activeModalWidget());
-                if (!modal) return;
+                if (!modal || modal->objectName() == QStringLiteral("workbenchLinkDialog")) return;
                 if (auto* box = qobject_cast<QMessageBox*>(modal))
                 {
                     batchSummary = box->text();
@@ -1398,7 +1470,7 @@ int main(int argc, char* argv[])
     auto* panel = scroll ? scroll->findChild<QWidget*>("offlinePlaylistExpansionPanel") : nullptr;
     if (!check(pages && navigation && panel && pages->currentWidget() == scroll->parentWidget() &&
             panel->isVisible() && !panel->isWindow(), "preview is embedded in the actual home page")) return 1;
-    auto* input = static_cast<UrlInputEdit*>(scroll->findChild<QPlainTextEdit*>("urlInputEdit"));
+    auto* input = static_cast<UrlInputEdit*>(window.findChild<QPlainTextEdit*>("urlInputEdit"));
     if (!check(input && !input->isEnabled() && !input->inspectRequested,
             "ordinary input is inert and has no inspection shortcut")) return 1;
     if (!check(pages->count() == 2 && navigation->count() == 4 && !(navigation->item(3)->flags() & Qt::ItemIsEnabled) &&

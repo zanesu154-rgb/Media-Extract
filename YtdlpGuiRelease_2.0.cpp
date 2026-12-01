@@ -11,7 +11,6 @@
 #include "src/presentation/OpenOutputFolder.h"
 #include "src/presentation/HomeProjectSection.h"
 #include "src/presentation/ParsedFormatSection.h"
-#include "src/presentation/DownloadEntryHint.h"
 #include "src/infrastructure/ytdlp/CurrentVideoTitle.h"
 #include "src/infrastructure/ytdlp/LocalOutputObservation.h"
 #include "src/infrastructure/ytdlp/OfflinePlaylistEngineGate.h"
@@ -105,7 +104,6 @@
 #include <QListView>
 #include <QStackedWidget>
 #include <QSizePolicy>
-#include <QProgressBar>
 #include <QRegularExpression>
 #include <QStandardPaths>
 #include <QFileInfo>
@@ -154,7 +152,6 @@
 
 namespace
 {
-    VideoInfo g_videoInfo;
 
     using FormatSelectionPolicy::StreamKind;
     using FormatSelectionPolicy::streamKind;
@@ -956,10 +953,10 @@ namespace
             : families.first();
     }
 
-    const VideoFormat* formatById(const QString& id)
+    const VideoFormat* formatById(const VideoInfo& video, const QString& id)
     {
         if (id.isEmpty()) return nullptr;
-        for (const VideoFormat& f : g_videoInfo.formats)
+        for (const VideoFormat& f : video.formats)
         {
             if (f.formatId == id)
                 return &f;
@@ -968,9 +965,9 @@ namespace
         return nullptr;
     }
 
-    FormatSelectionPolicy::VideoAudioPlans currentVideoAudioPlans(const QComboBox* container)
+    FormatSelectionPolicy::VideoAudioPlans currentVideoAudioPlans(const VideoInfo& video, const QComboBox* container)
     {
-        return FormatSelectionPolicy::videoAudioPlans(g_videoInfo.formats,
+        return FormatSelectionPolicy::videoAudioPlans(video.formats,
             container ? ContainerStartupDefault::currentId(*container) : QStringLiteral("mp4"));
     }
 }
@@ -1762,57 +1759,103 @@ void YtdlpGuiRelease_2_0::initializeEngine()
 
 bool YtdlpGuiRelease_2_0::inspectionBusy() const
 {
-    return !m_pendingCheckId.isNull() || (m_ytdlpEngine && m_ytdlpEngine->isRunning());
+    return m_activePendingParse >= 0 || (m_ytdlpEngine && m_ytdlpEngine->isRunning());
 }
 
-void YtdlpGuiRelease_2_0::startPendingCheck(int row, const QString& url)
+void YtdlpGuiRelease_2_0::startPendingParsing(QList<int> rows)
 {
-    if (inspectionBusy() || m_batchQueue.running() || downloadSlotOccupied()) return;
-    const QUrl target(url, QUrl::StrictMode);
-    if (!target.isValid() || target.host().isEmpty() || target.authority().contains(u'@') ||
-        (target.scheme() != QStringLiteral("https") && target.scheme() != QStringLiteral("http")))
-    {
-        QMessageBox::information(this, "无法检查链接", "请输入不含账户信息的 HTTP(S) 单视频链接。");
-        return;
-    }
+    if (rows.isEmpty() || inspectionBusy() || m_batchQueue.running() || downloadSlotOccupied()) return;
     if (!m_ytdlpEngine || !m_ytdlpEngine->isAvailable())
     {
-        QMessageBox::information(this, "无法检查链接", "找不到 yt-dlp，未启动检查。");
+        QMessageBox::information(this, "无法解析视频", "找不到 yt-dlp，未启动解析。");
         return;
     }
-    if (QMessageBox::question(this, "联网检查所选", "仅对高亮项发起一次单视频解析。\n不会下载、使用已导入 Cookie 或读取浏览器；解析通过不保证可下载。\n是否检查？",
-            QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
-        return;
-    if (inspectionBusy() || m_batchQueue.running() || downloadSlotOccupied()) return;
+    if (!m_pendingCheck)
+        m_pendingCheck = new YtDlpAdapter::SingleInspectionCheck(m_ytdlpEngine->executablePath(), this);
 
+    m_pendingParseRows = std::move(rows);
+    parseNextPending();
+}
+
+void YtdlpGuiRelease_2_0::parseNextPending()
+{
     using Check = YtDlpAdapter::SingleInspectionCheck;
-    if (!m_pendingCheck) m_pendingCheck = new Check(m_ytdlpEngine->executablePath(), this);
-    m_pendingCheckId = QUuid::createUuid();
-    // The panel locks structural edits from the confirmation through terminal delivery.
-    const bool started = m_pendingCheck->start(m_pendingCheckId, url, 30000,
-        [this, row](QUuid id, Check::Outcome outcome) {
-            if (id != m_pendingCheckId) return;
-            using Outcome = Check::Outcome;
-            QString result;
-            switch (outcome)
-            {
-            case Outcome::Parsed: result = QStringLiteral("解析通过；不保证可下载。"); break;
-            case Outcome::Unconfirmed: result = QStringLiteral("未能确认；不代表不可下载。"); break;
-            case Outcome::Cancelled: result = QStringLiteral("已取消。"); break;
-            case Outcome::TimedOut: result = QStringLiteral("检查超时；未能确认。"); break;
-            }
-            m_pendingBatchPanel->showCheckResult(row, result);
-            m_pendingBatchPanel->setCheckCancellable(false);
-            m_pendingCheckId = {};
-            updateDownloadControls();
-        });
-    if (!started)
+    using State = PendingBatchPanel::ParseState;
+    const auto urls = m_pendingBatchPanel->urls();
+    while (!m_pendingParseRows.isEmpty())
     {
-        m_pendingCheckId = {};
-        return;
+        const int row = m_pendingParseRows.takeFirst();
+        if (row < 0 || row >= urls.size()) continue;
+        const QUrl url(urls.at(row), QUrl::StrictMode);
+        if (!url.isValid() || url.host().isEmpty() || url.authority().contains(u'@') ||
+            (url.scheme() != QStringLiteral("https") && url.scheme() != QStringLiteral("http")))
+        {
+            m_pendingBatchPanel->setInspection(row, State::Failed);
+            continue;
+        }
+
+        m_activePendingParse = row;
+        m_pendingCheckId = QUuid::createUuid();
+        if (m_pendingCheck->startWithMetadata(m_pendingCheckId, urls.at(row), 30000,
+            [this, row](QUuid id, Check::Outcome outcome, const VideoInfo& info) {
+                if (id != m_pendingCheckId) return;
+                m_pendingCheckId = {};
+                const State state = outcome == Check::Outcome::Parsed ? State::Parsed
+                    : outcome == Check::Outcome::Cancelled ? State::Stopped : State::Failed;
+                m_pendingBatchPanel->setInspection(row, state,
+                    state == State::Parsed ? std::optional<VideoInfo>{info} : std::nullopt);
+                parseNextPending();
+            }))
+        {
+            ++m_inspectionLogSequence;
+            appendLog("解析", QStringLiteral("开始解析待执行第 %1 项。").arg(row + 1), "INFO");
+            m_pendingBatchPanel->setInspection(row, State::Parsing);
+            m_pendingBatchPanel->setActiveInspection(row, true);
+            updateDownloadControls();
+            return;
+        }
+        m_pendingBatchPanel->setInspection(row, State::Failed);
     }
-    m_pendingBatchPanel->showCheckResult(row, QStringLiteral("检查中…"));
-    m_pendingBatchPanel->setCheckCancellable(true);
+    m_pendingCheckId = {};
+    m_activePendingParse = -1;
+    m_pendingBatchPanel->setActiveInspection(-1, false);
+    updateDownloadControls();
+}
+
+void YtdlpGuiRelease_2_0::showPendingFormats(int row)
+{
+    m_displayedPendingParse = row;
+    const auto* inspection = m_pendingBatchPanel->inspection(row);
+    m_inspectionInputUrl = row >= 0 ? m_pendingBatchPanel->urls().value(row) : QString{};
+    m_inspectionCookieRevision.reset();
+    m_hasVideoInfo = inspection && inspection->video.has_value();
+    m_videoInfo = m_hasVideoInfo ? *inspection->video : VideoInfo{};
+    clearFormatSelection();
+    m_homeVideoCard->setVisible(m_hasVideoInfo);
+    {
+        const QSignalBlocker blocker(m_formatsTable);
+        m_formatsTable->setRowCount(0);
+    }
+    m_addExactButton->setText(row >= 0 ? QStringLiteral("应用所选格式到任务") : QStringLiteral("添加当前精确格式"));
+    if (m_hasVideoInfo)
+    {
+        displayVideoInfo(m_videoInfo);
+        displayVideoFormats(m_videoInfo);
+    }
+    {
+        const QSignalBlocker blocker(m_fpsBox);
+        ParsedFpsFilter::reset(*m_fpsBox, m_videoInfo.formats, m_startupParsedFps);
+    }
+    applyFormatFilters();
+    const auto saved = m_pendingBatchPanel->exactFormatId(row);
+    for (int i = 0; !saved.isEmpty() && i < m_formatsTable->rowCount(); ++i)
+    {
+        if (!m_formatsTable->isRowHidden(i) && m_formatsTable->item(i, 0)->text() == saved)
+        {
+            m_formatsTable->selectRow(i);
+            break;
+        }
+    }
     updateDownloadControls();
 }
 
@@ -1889,8 +1932,11 @@ void YtdlpGuiRelease_2_0::startVideoInspection(bool useImportedCookie)
         m_inspectionOwnsCookie = true;
     }
 
+    m_pendingBatchPanel->table->clearSelection();
+    m_displayedPendingParse = -1;
+    m_addExactButton->setText(QStringLiteral("添加当前精确格式"));
     m_hasVideoInfo = false;
-    g_videoInfo = VideoInfo{};
+    m_videoInfo = VideoInfo{};
 
     clearFormatSelection();
 
@@ -1944,7 +1990,7 @@ void YtdlpGuiRelease_2_0::handleInspectionFinished(
     m_parseButton->setText("解析视频");
     m_parseButton->setEnabled(true);
 
-    g_videoInfo = info;
+    m_videoInfo = info;
     m_hasVideoInfo = true;
 
     displayVideoInfo(info);
@@ -1969,7 +2015,7 @@ void YtdlpGuiRelease_2_0::handleInspectionFailed(
     m_parseButton->setEnabled(true);
 
     m_hasVideoInfo = false;
-    g_videoInfo = VideoInfo{};
+    m_videoInfo = VideoInfo{};
 
     clearFormatSelection();
     updateDownloadControls();
@@ -2254,14 +2300,14 @@ void YtdlpGuiRelease_2_0::applyFormatFilters()
                 item->data(Qt::UserRole).toInt();
 
             if (index < 0 ||
-                index >= g_videoInfo.formats.size())
+                index >= m_videoInfo.formats.size())
                 continue;
 
             const VideoFormat& f =
-                g_videoInfo.formats.at(index);
+                m_videoInfo.formats.at(index);
 
             const FormatSelectionPolicy::Criteria criteria{
-                mode, maxHeight, targetFps, requiresOriginalAudio(), g_videoInfo.extractor
+                mode, maxHeight, targetFps, requiresOriginalAudio(), m_videoInfo.extractor
             };
             m_formatsTable->setRowHidden(
                 row, !FormatSelectionPolicy::isVisible(f, criteria));
@@ -2278,14 +2324,14 @@ int YtdlpGuiRelease_2_0::recommendedFormatIndex() const
         ModeStartupDefault::currentCode(m_modeBox),
         m_qualityBox->currentData().toInt(),
         m_fpsBox->currentData().toDouble(),
-        requiresOriginalAudio(), g_videoInfo.extractor
+        requiresOriginalAudio(), m_videoInfo.extractor
     };
     if (criteria.mode == ModeStartupDefault::videoAndAudio)
     {
-        const auto plans = currentVideoAudioPlans(m_containerBox);
-        return FormatSelectionPolicy::recommendedIndex(g_videoInfo.formats, criteria, &plans);
+        const auto plans = currentVideoAudioPlans(m_videoInfo, m_containerBox);
+        return FormatSelectionPolicy::recommendedIndex(m_videoInfo.formats, criteria, &plans);
     }
-    return FormatSelectionPolicy::recommendedIndex(g_videoInfo.formats, criteria);
+    return FormatSelectionPolicy::recommendedIndex(m_videoInfo.formats, criteria);
 }
 
 void YtdlpGuiRelease_2_0::selectBestFormat()
@@ -2335,7 +2381,7 @@ void YtdlpGuiRelease_2_0::selectBestFormat()
             ->data(Qt::UserRole).toInt();
 
         m_selectedFormatId =
-            g_videoInfo.formats.at(index).formatId;
+            m_videoInfo.formats.at(index).formatId;
     }
 
     updateSelectedFormatInfo();
@@ -2366,11 +2412,11 @@ void YtdlpGuiRelease_2_0::handleFormatSelectionChanged()
         item->data(Qt::UserRole).toInt();
 
     if (index < 0 ||
-        index >= g_videoInfo.formats.size())
+        index >= m_videoInfo.formats.size())
         return;
 
     m_selectedFormatId =
-        g_videoInfo.formats.at(index).formatId;
+        m_videoInfo.formats.at(index).formatId;
 
     m_manualFormatSelection = true;
 
@@ -2383,7 +2429,7 @@ void YtdlpGuiRelease_2_0::updateSelectedFormatInfo()
         return;
 
     const VideoFormat* f =
-        formatById(m_selectedFormatId);
+        formatById(m_videoInfo, m_selectedFormatId);
 
     if (!m_hasVideoInfo || !f)
     {
@@ -2423,13 +2469,13 @@ void YtdlpGuiRelease_2_0::updateSelectedFormatInfo()
 
     if (ModeStartupDefault::currentCode(m_modeBox) == ModeStartupDefault::videoAndAudio)
     {
-        const auto plans = currentVideoAudioPlans(m_containerBox);
+        const auto plans = currentVideoAudioPlans(m_videoInfo, m_containerBox);
         const auto plan = plans.constFind(f->formatId);
-        if (m_playlistCheck && m_playlistCheck->isChecked())
+        if (m_displayedPendingParse < 0 && m_playlistCheck && m_playlistCheck->isChecked())
             text += QStringLiteral("\n精确音视频组合仅限单视频。请关闭「下载整个播放列表 / 频道」。");
         else if (plan == plans.constEnd() && m_manualFormatSelection &&
-            FormatSelectionPolicy::canTryUnknownVideoAudio(g_videoInfo.formats, *f))
-            text += QStringLiteral("\n音轨未确认：可从「开始下载」确认后按原 ID 尝试，不支持暂存。");
+            FormatSelectionPolicy::canTryUnknownVideoAudio(m_videoInfo.formats, *f))
+            text += QStringLiteral("\n音轨未确认。确认后可将原 Format ID 保存到待执行任务。");
         else if (plan == plans.constEnd())
             text += QStringLiteral("\n当前格式没有可确认的音视频组合，不能按精确格式下载或添加。");
         else if (plan.value().isEmpty())
@@ -3575,7 +3621,7 @@ void YtdlpGuiRelease_2_0::finishBatch()
 // 开始下载（单个任务）
 // ============================================================
 
-bool YtdlpGuiRelease_2_0::prepareSelectedOptions(DownloadOptions& options, bool allowManualUnknown)
+bool YtdlpGuiRelease_2_0::prepareSelectedOptions(DownloadOptions& options)
 {
     if (!m_downloadEngine)
         return false;
@@ -3595,7 +3641,7 @@ bool YtdlpGuiRelease_2_0::prepareSelectedOptions(DownloadOptions& options, bool 
     }
 
     const VideoFormat* selected =
-        formatById(m_selectedFormatId);
+        formatById(m_videoInfo, m_selectedFormatId);
 
     if (!selected)
     {
@@ -3607,13 +3653,13 @@ bool YtdlpGuiRelease_2_0::prepareSelectedOptions(DownloadOptions& options, bool 
     }
 
     if (requiresOriginalAudio() && !FormatSelectionPolicy::isVisible(*selected,
-        {ModeStartupDefault::audioOnly, 0, 0, true, g_videoInfo.extractor}))
+        {ModeStartupDefault::audioOnly, 0, 0, true, m_videoInfo.extractor}))
     {
         QMessageBox::warning(this, "无法确认原声音轨", "当前格式没有可识别的原声标记，本次未准备下载。");
         return false;
     }
 
-    const QString url = inspectedDownloadUrl(g_videoInfo.webpageUrl, m_inspectionInputUrl);
+    const QString url = inspectedDownloadUrl(m_videoInfo.webpageUrl, m_inspectionInputUrl);
 
     if (url.isEmpty())
     {
@@ -3644,7 +3690,12 @@ bool YtdlpGuiRelease_2_0::prepareSelectedOptions(DownloadOptions& options, bool 
 
     options = readCommonDownloadOptions();
 
-    options.url = url;
+    options.url = m_displayedPendingParse >= 0 ? m_inspectionInputUrl : url;
+    if (m_displayedPendingParse >= 0)
+    {
+        options.allowPlaylist = false;
+        options.playlistLimit = 0;
+    }
 
     // 字幕语言会作为 --sub-langs 的参数值传给 yt-dlp，
     // 这里只允许语言标签常用字符，避免把选项误当参数。
@@ -3661,38 +3712,35 @@ bool YtdlpGuiRelease_2_0::prepareSelectedOptions(DownloadOptions& options, bool 
     }
 
     const auto plans = options.mode == DownloadMode::VideoAndAudio
-        ? currentVideoAudioPlans(m_containerBox) : FormatSelectionPolicy::VideoAudioPlans{};
+        ? currentVideoAudioPlans(m_videoInfo, m_containerBox) : FormatSelectionPolicy::VideoAudioPlans{};
     auto prepared = YtDlpAdapter::prepareExactFormat(options.mode, *selected, {}, &plans);
     if (options.mode == DownloadMode::VideoAndAudio && options.allowPlaylist)
     {
         QMessageBox::warning(this, "精确音视频组合仅限单视频", "请关闭「下载整个播放列表 / 频道」。");
         return false;
     }
-    if (prepared.status == YtDlpAdapter::ExactPreparationStatus::NoVideoAudioPlan &&
-        allowManualUnknown && m_manualFormatSelection)
+    if (prepared.status == YtDlpAdapter::ExactPreparationStatus::NoVideoAudioPlan && m_manualFormatSelection &&
+        YtDlpAdapter::prepareUnknownVideoAudioAttempt(m_videoInfo.formats, *selected, false).status ==
+            YtDlpAdapter::ExactPreparationStatus::UnknownConsentNeeded)
     {
-        const auto attempt = YtDlpAdapter::prepareUnknownVideoAudioAttempt(g_videoInfo.formats, *selected, false);
-        if (attempt.status == YtDlpAdapter::ExactPreparationStatus::UnknownConsentNeeded)
-        {
-            const QString formatId = selected->formatId;
-            const auto inspection = m_inspectionLogSequence;
-            const auto cookieRevision = m_inspectionCookieRevision;
-            if (QMessageBox::question(this, "音轨未确认",
-                QStringLiteral("无法确认所选 Format ID %1 是否含音轨。\n"
-                    "继续将只请求此 ID，不配对音轨、不强制转封装；结果可能没有声音。\n\n"
-                    "仍要按原 ID 尝试下载吗？").arg(formatId),
-                QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
-                return false;
-            if (!m_hasVideoInfo || inspection != m_inspectionLogSequence || cookieRevision != m_inspectionCookieRevision ||
-                !m_manualFormatSelection || m_selectedFormatId != formatId || inspectionBusy() ||
-                downloadSlotOccupied() || m_batchQueue.running() ||
-                ModeStartupDefault::currentCode(m_modeBox) != ModeStartupDefault::videoAndAudio ||
-                (m_playlistCheck && m_playlistCheck->isChecked())) return false;
-            const auto* current = formatById(formatId);
-            if (!current) return false;
-            prepared = YtDlpAdapter::prepareUnknownVideoAudioAttempt(g_videoInfo.formats, *current, true);
-            options.mergeAudioVideo = false;
-        }
+        const auto formatId = selected->formatId;
+        const auto inspection = m_inspectionLogSequence;
+        const auto row = m_displayedPendingParse;
+        const auto cookieRevision = m_inspectionCookieRevision;
+        if (QMessageBox::question(this, "音轨未确认",
+            QStringLiteral("无法确认 Format ID %1 是否含音轨。保存后，执行时会只请求这一格式，"
+                "可能没有声音。\n\n仍要将此格式保存到待执行任务吗？").arg(formatId),
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
+            return false;
+        if (inspection != m_inspectionLogSequence || row != m_displayedPendingParse ||
+            cookieRevision != m_inspectionCookieRevision || !m_manualFormatSelection ||
+            m_selectedFormatId != formatId || inspectionBusy() || downloadSlotOccupied() || m_batchQueue.running() ||
+            ModeStartupDefault::currentCode(m_modeBox) != ModeStartupDefault::videoAndAudio ||
+            (row < 0 && m_playlistCheck->isChecked())) return false;
+        const auto* current = formatById(m_videoInfo, formatId);
+        if (!current) return false;
+        prepared = YtDlpAdapter::prepareUnknownVideoAudioAttempt(m_videoInfo.formats, *current, true);
+        options.mergeAudioVideo = false;
     }
     if (prepared.status == YtDlpAdapter::ExactPreparationStatus::NoVideoAudioPlan)
     {
@@ -3744,11 +3792,12 @@ bool YtdlpGuiRelease_2_0::prepareSelectedOptions(DownloadOptions& options, bool 
 
 void YtdlpGuiRelease_2_0::addSelectedToPending()
 {
-    if (m_playlistCheck && m_playlistCheck->isChecked())
+    if (m_displayedPendingParse < 0 && m_playlistCheck && m_playlistCheck->isChecked())
     {
         QMessageBox::information(this, "精确格式仅限单视频", "请关闭播放列表后再添加精确格式，避免把本视频ID用于其他视频。");
         return;
     }
+    const int row = m_displayedPendingParse;
     DownloadOptions options;
     if (!prepareSelectedOptions(options)) return;
     const auto request = YtDlpAdapter::captureDownloadRequest(options, m_inspectionCookieRevision);
@@ -3757,63 +3806,13 @@ void YtdlpGuiRelease_2_0::addSelectedToPending()
         QMessageBox::warning(this, "精确格式需要重新解析", exactCookieMismatchMessage());
         return;
     }
-    if (!request || !m_pendingBatchPanel->appendExact(*request))
-        QMessageBox::warning(this, "未添加精确项目", "当前请求无法暂存，已有项目保持不变。");
-}
-
-void YtdlpGuiRelease_2_0::startSelectedDownload()
-{
-#ifndef NDEBUG
-    if (regularPublishFieldTrial()) return;
-#endif
-    DownloadOptions options;
-    if (!prepareSelectedOptions(options, true)) return;
-    const auto request = YtDlpAdapter::captureDownloadRequest(options, m_inspectionCookieRevision);
-    if (request && !matchesCurrentExactCookie(*request))
-    {
-        QMessageBox::warning(this, "精确格式需要重新解析", exactCookieMismatchMessage());
-        return;
-    }
-    if (!request)
-    {
-        QMessageBox::warning(this, "下载请求无效", "无法冻结当前下载参数，本次未启动下载。");
-        return;
-    }
-    // ========================================================
-    // M1-2：通过上述界面参数、格式检查及用户确认后才准备 Cookie。
-    // 避免因格式不匹配或用户拒绝而提前返回时，已经生成明文文件。
-    // 下载引擎内部的运行环境检查和失败清理仍保持原有流程。
-    // ========================================================
-
-    // Register after selection/confirmation, before M1 IO. No batch selector is used.
-    if (!m_batchQueue.beginSingle(options.url))
-        return;
-    QString cookieError;
-
-    if (!prepareDownloadRequest(*request, options, cookieError))
-    {
-        m_batchQueue.settleFailure();
-        m_batchQueue.end();
-        QMessageBox::warning(
-            this,
-            "无法准备 Cookie",
-            cookieError
-        );
-
-        return;
-    }
-
-    m_downloadProgressBar->setValue(0);
-    m_downloadStatusLabel->setText("状态：准备下载");
-    m_downloadSpeedLabel->setText("速度：--");
-    m_downloadEtaLabel->setText("剩余时间：--");
-
-    showDownloadOutputFolder(options.outputDirectory);
-
-    // 开始后锁定解析链接和格式参数，避免界面状态
-    // 与实际任务发生不一致。
-    launchPreparedDownload(options);
-    updateDownloadControls();
+    const bool applied = request && (row >= 0
+        ? m_pendingBatchPanel->setExact(row, *request)
+        : m_pendingBatchPanel->appendExact(*request));
+    if (!applied)
+        QMessageBox::warning(this, "未保存精确格式", "当前请求无法应用，已有项目保持不变。");
+    else if (row >= 0)
+        statusBar()->showMessage(QStringLiteral("已将所选格式应用到待执行第 %1 项").arg(row + 1), 4000);
 }
 
 // ============================================================
@@ -4039,14 +4038,9 @@ void YtdlpGuiRelease_2_0::handleDownloadProgress(
                 ? static_cast<int>(std::clamp(progress.percentage, 0.0, 100.0)) : -1,
             formatSpeed(progress.speedBytesPerSecond));
 
-    // 后处理期间不显示下载流的 100%，
-    // 改为不确定进度动画。
+    // The execution row only reports transfer progress while downloading.
     if (progress.state == DownloadState::PostProcessing)
     {
-        m_downloadProgressBar->setRange(0, 0);
-        m_downloadProgressBar->setFormat("正在后处理...");
-        if (auto* percent = findChild<QLabel*>("homeProgressPercent")) percent->clear();
-
         m_downloadSpeedLabel->setText("速度：--");
         m_downloadEtaLabel->setText("剩余时间：未知");
 
@@ -4058,24 +4052,6 @@ void YtdlpGuiRelease_2_0::handleDownloadProgress(
         }
 
         return;
-    }
-
-    // 离开后处理阶段后恢复百分比格式
-    m_downloadProgressBar->setFormat("%p%");
-
-    if (progress.percentage >= 0)
-    {
-        m_downloadProgressBar->setRange(0, 100);
-        m_downloadProgressBar->setValue(
-            static_cast<int>(
-                std::clamp(progress.percentage, 0.0, 100.0)
-                )
-        );
-    }
-    else
-    {
-        m_downloadProgressBar->setRange(0, 100);
-        m_downloadProgressBar->setValue(0);
     }
 
     m_downloadSpeedLabel->setText(
@@ -4090,7 +4066,12 @@ void YtdlpGuiRelease_2_0::handleDownloadProgress(
         formatEta(progress.etaSeconds)
     );
 
-    if (!progress.statusText.isEmpty())
+    if (progress.state == DownloadState::Downloading && progress.percentage >= 0)
+    {
+        const int percent = static_cast<int>(std::clamp(progress.percentage, 0.0, 100.0));
+        m_downloadStatusLabel->setText(QStringLiteral("状态：下载中 %1%").arg(percent));
+    }
+    else if (!progress.statusText.isEmpty())
     {
         m_downloadStatusLabel->setText(
             "状态：" + progress.statusText
@@ -4162,7 +4143,6 @@ void YtdlpGuiRelease_2_0::handleDownloadFinished(
     }
     updateDownloadControls();
 
-    m_downloadProgressBar->setValue(100);
     m_downloadStatusLabel->setText("状态：下载完成");
     m_downloadSpeedLabel->setText("速度：--");
     m_downloadEtaLabel->setText("剩余时间：0:00");
@@ -4373,21 +4353,15 @@ void YtdlpGuiRelease_2_0::updateDownloadControls()
 
     bool hasSelection = m_hasVideoInfo && !m_selectedFormatId.isEmpty();
     if (hasSelection && ModeStartupDefault::currentCode(m_modeBox) == ModeStartupDefault::videoAndAudio)
-        hasSelection = !(m_playlistCheck && m_playlistCheck->isChecked()) &&
-            currentVideoAudioPlans(m_containerBox).contains(m_selectedFormatId);
-
-    if (m_addExactButton)
-        m_addExactButton->setEnabled(hasSelection && !downloading && !parsing);
-    if (m_downloadButton)
     {
-        const bool mayTryUnknown = !hasSelection && m_hasVideoInfo && m_manualFormatSelection &&
-            ModeStartupDefault::currentCode(m_modeBox) == ModeStartupDefault::videoAndAudio &&
-            !(m_playlistCheck && m_playlistCheck->isChecked());
-        const auto* selected = mayTryUnknown ? formatById(m_selectedFormatId) : nullptr;
-        const bool directOnly = selected && FormatSelectionPolicy::canTryUnknownVideoAudio(g_videoInfo.formats, *selected);
-        m_downloadButton->setEnabled((hasSelection || directOnly) && !downloading && !parsing);
+        const auto* selected = m_manualFormatSelection ? formatById(m_videoInfo, m_selectedFormatId) : nullptr;
+        hasSelection = currentVideoAudioPlans(m_videoInfo, m_containerBox).contains(m_selectedFormatId) ||
+            (selected && FormatSelectionPolicy::canTryUnknownVideoAudio(m_videoInfo.formats, *selected));
     }
 
+    if (m_addExactButton)
+        m_addExactButton->setEnabled(hasSelection && !downloading && !parsing &&
+            (m_displayedPendingParse >= 0 || !(m_playlistCheck && m_playlistCheck->isChecked())));
     if (m_cancelDownloadButton)
     {
         m_cancelDownloadButton->setEnabled((!m_batchSelectionId.isNull() && !m_batchSelectionCancelling) ||
@@ -4505,7 +4479,6 @@ QWidget* YtdlpGuiRelease_2_0::createHomePage()
     addLinks->setObjectName("workbenchAddLinks");
     addLinks->setProperty("workbenchPrimary", true);
     addLinks->setFixedSize(205, 38);
-    addLinks->setCheckable(true);
     addLinks->setAccessibleName(QStringLiteral("添加链接"));
     titleRow->addWidget(addLinks, 0, Qt::AlignTop);
     layout->addWidget(pageHeader);
@@ -4527,31 +4500,44 @@ QWidget* YtdlpGuiRelease_2_0::createHomePage()
     // 视频链接
     // ========================================================
 
+    auto* linkDialog = new QDialog(this);
+    linkDialog->setObjectName("workbenchLinkDialog");
+    linkDialog->setWindowTitle(QStringLiteral("添加链接"));
+    linkDialog->setWindowModality(Qt::WindowModal);
+    linkDialog->resize(640, 280);
+    auto* dialogLayout = new QVBoxLayout(linkDialog);
     auto* inputCard = createCard();
+    dialogLayout->addWidget(inputCard);
     auto* inputLayout = new QVBoxLayout(inputCard);
 
     inputCard->setObjectName("homeLinkBlock");
-    inputLayout->setContentsMargins(12, 4, 12, 4);
-    inputLayout->setSpacing(4);
+    inputLayout->setContentsMargins(12, 10, 12, 10);
+    inputLayout->setSpacing(8);
 
-    inputLayout->addWidget(sectionTitle("视频链接"));
+    auto* inputHeader = new QHBoxLayout;
+    inputHeader->addWidget(sectionTitle("视频链接"), 1);
+    m_parseButton = secondaryButton("解析视频");
+    m_parseWithCookieButton = secondaryButton("使用已导入 Cookie 解析…");
+    inputHeader->addWidget(m_parseButton);
+    inputHeader->addWidget(m_parseWithCookieButton);
+    inputLayout->addLayout(inputHeader);
+    inputLayout->addWidget(mutedLabel("粘贴视频链接，每行一条。点击「添加待执行」加入队列。"));
 
     m_urlInput = new UrlInputEdit;
-    m_urlInput->setFixedHeight(68);
+    m_urlInput->setMinimumHeight(112);
     inputLayout->addWidget(m_urlInput);
-    // Match the visible gap above the editor, including the title's font descent.
-    inputLayout->addSpacing(4);
+    inputLayout->addSpacing(8);
 
     auto* inputRow = new QHBoxLayout;
     inputRow->setSpacing(8);
     m_batchButton = primaryButton("添加待执行");
-    m_parseButton = secondaryButton("解析视频");
-    m_parseWithCookieButton = secondaryButton("使用已导入 Cookie 解析…");
     for (auto* button : {m_batchButton, m_parseButton, m_parseWithCookieButton}) button->setMinimumHeight(32);
     m_batchButton->setStyleSheet(QString{});
     inputRow->addWidget(m_batchButton);
-    inputRow->addWidget(m_parseButton);
-    inputRow->addWidget(m_parseWithCookieButton);
+    auto* clearLinks = secondaryButton(QStringLiteral("清空框内视频链接"));
+    clearLinks->setObjectName("workbenchClearLinks");
+    inputRow->addWidget(clearLinks);
+    connect(clearLinks, &QPushButton::clicked, m_urlInput, &QPlainTextEdit::clear);
     inputLayout->addLayout(inputRow);
     m_parseButton->setToolTip(QStringLiteral("普通解析不使用软件保存的 Cookie，也不读取浏览器。"));
     m_parseWithCookieButton->setToolTip(QStringLiteral("需确认，只在本次解析中使用已保存的 Cookie，不读取浏览器。"));
@@ -4915,10 +4901,11 @@ QWidget* YtdlpGuiRelease_2_0::createHomePage()
 #ifndef NDEBUG
     if (!publicBatchProfile() && !offlinePublishProfile() && !regularPublishFieldTrial())
 #endif
-        m_pendingBatchPanel->requestCheck = [this](int row, const QString& url) { startPendingCheck(row, url); };
+        m_pendingBatchPanel->requestCheck = [this](int row, const QString&) { startPendingParsing({row}); };
     m_pendingBatchPanel->cancelCheck = [this] {
-        if (m_pendingCheck && m_pendingCheck->cancel(m_pendingCheckId))
-            m_pendingBatchPanel->setCheckCancellable(false);
+        if (m_pendingBatchPanel->selectedRow() == m_activePendingParse &&
+            m_pendingCheck && m_pendingCheck->cancel(m_pendingCheckId))
+            m_pendingBatchPanel->setActiveInspection(m_activePendingParse, false);
     };
     m_pendingBatchPanel->requestStart = [this](const QList<PendingDownloadItem>& items) {
         qsizetype exact = 0;
@@ -4977,11 +4964,9 @@ QWidget* YtdlpGuiRelease_2_0::createHomePage()
 
     m_queueOverview = new CurrentQueueOverview(this);
     m_queueOverview->refresh(m_batchQueue, QStringLiteral("当前项"));
-    layout->addWidget(inputCard);
-    inputCard->hide();
-    connect(addLinks, &QPushButton::toggled, inputCard, [this, inputCard](bool open) {
-        inputCard->setVisible(open);
-        if (open && m_urlInput->isEnabled()) m_urlInput->setFocus();
+    connect(addLinks, &QPushButton::clicked, linkDialog, [this, linkDialog] {
+        linkDialog->open();
+        m_urlInput->setFocus();
     });
     layout->addWidget(optionsCard);
 
@@ -5035,6 +5020,20 @@ QWidget* YtdlpGuiRelease_2_0::createHomePage()
     auto* pendingMenu = new QToolButton(queueTabs);
     pendingMenu->setObjectName("workbenchBatchMenu");
     pendingMenu->setText(QStringLiteral("批量操作"));
+    pendingMenu->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    pendingMenu->setLayoutDirection(Qt::RightToLeft);
+    QPixmap chevron(24, 24);
+    chevron.setDevicePixelRatio(2);
+    chevron.fill(Qt::transparent);
+    {
+        QPainter painter(&chevron);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setPen(QPen(QColor("#2563eb"), 1.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        const QPolygonF points{QPointF(3, 4.5), QPointF(6, 7.5), QPointF(9, 4.5)};
+        painter.drawPolyline(points);
+    }
+    pendingMenu->setIcon(QIcon(chevron));
+    pendingMenu->setIconSize(QSize(12, 12));
     pendingMenu->setFixedHeight(34);
     pendingMenu->setPopupMode(QToolButton::InstantPopup);
     auto* actions = new QMenu(pendingMenu);
@@ -5047,7 +5046,12 @@ QWidget* YtdlpGuiRelease_2_0::createHomePage()
     auto* clearAction = addActionFor(m_pendingBatchPanel->clearButton);
     actions->addAction(QStringLiteral("切换全部下载勾选"), m_pendingBatchPanel,
         [this] { m_pendingBatchPanel->toggleAllChecked(); });
-    connect(actions, &QMenu::aboutToShow, this, [this, removeAction, clearAction] {
+    auto* parseAction = actions->addAction(QStringLiteral("解析所选视频"), this, [this] {
+        if (m_pendingBatchPanel->requestCheck) startPendingParsing(m_pendingBatchPanel->checkedRows());
+    });
+    connect(actions, &QMenu::aboutToShow, this, [this, removeAction, clearAction, parseAction] {
+        parseAction->setEnabled(m_pendingBatchPanel->requestCheck && !inspectionBusy() &&
+            !m_batchQueue.running() && !downloadSlotOccupied() && !m_pendingBatchPanel->checkedRows().isEmpty());
         removeAction->setEnabled(m_pendingBatchPanel->removeButton->isEnabled());
         clearAction->setEnabled(m_pendingBatchPanel->clearButton->isEnabled());
     });
@@ -5205,80 +5209,19 @@ QWidget* YtdlpGuiRelease_2_0::createHomePage()
 
     auto* downloadCard = createCard();
     downloadCard->setObjectName("homeFixedBar");
-    auto* downloadLayout = new QVBoxLayout(downloadCard);
-
-    downloadLayout->setContentsMargins(25, 11, 25, 10);
-    downloadLayout->setSpacing(6);
-    downloadCard->setMinimumHeight(119);
+    auto* buttons = new QHBoxLayout(downloadCard);
+    buttons->setContentsMargins(25, 10, 25, 10);
+    buttons->setSpacing(12);
     downloadCard->setProperty("compactHome", true);
 
-    auto* buttons = new QHBoxLayout;
-    buttons->setSpacing(12);
-
-    m_downloadButton = primaryButton("开始下载");
-
-    m_cancelDownloadButton =
-        secondaryButton("取消下载");
-
+    m_cancelDownloadButton = secondaryButton("取消下载");
     m_cancelDownloadButton->setEnabled(false);
-    m_downloadButton->setEnabled(false);
-    m_downloadButton->setStyleSheet(QString{});
-    for (auto* button : {m_downloadButton, m_cancelDownloadButton})
-    {
-        button->setMinimumSize(100, 36);
-        button->setProperty("homeDownloadAction", true);
-        button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-    }
-
+    m_cancelDownloadButton->setMinimumSize(100, 36);
+    m_cancelDownloadButton->setProperty("homeDownloadAction", true);
     m_pendingBatchPanel->startButton->setMinimumHeight(36);
-    m_pendingBatchPanel->startButton->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     buttons->addWidget(m_pendingBatchPanel->startButton);
-    buttons->addWidget(m_downloadButton);
     buttons->addWidget(m_cancelDownloadButton);
-    buttons->addSpacing(8);
-    buttons->addWidget(m_queueOverviewLabel, 1);
-    downloadLayout->addLayout(buttons);
-    auto* downloadHint = createDirectDownloadHint(downloadCard);
-    downloadHint->setObjectName("workbenchFooterHint");
-    downloadHint->setText(QStringLiteral("勾选决定待执行下载范围，点击任务行查看详情。「开始下载」只使用当前解析格式。"));
-    downloadLayout->addWidget(downloadHint);
-
-    m_downloadStatusLabel = mutedLabel("状态：等待开始");
-    m_downloadStatusLabel->setObjectName("downloadStatusLabel");
-    m_downloadStatusLabel->setTextFormat(Qt::PlainText);
-    m_downloadStatusLabel->setWordWrap(true);
-    auto* progressMeta = new QHBoxLayout;
-    progressMeta->setSpacing(12);
-    progressMeta->addWidget(m_downloadStatusLabel);
-    auto* percent = mutedLabel(QString{});
-    percent->setObjectName("homeProgressPercent");
-    progressMeta->addWidget(percent);
-    m_downloadSpeedLabel = mutedLabel("速度：--");
-    m_downloadEtaLabel = mutedLabel("剩余时间：--");
-    progressMeta->addWidget(m_downloadSpeedLabel);
-    progressMeta->addWidget(m_downloadEtaLabel);
-    m_currentVideoLabel = new HomeElidedLabel(QStringLiteral("当前视频：等待开始"));
-    m_currentVideoLabel->setObjectName("downloadCurrentVideoLabel");
-    m_currentVideoLabel->setTextFormat(Qt::PlainText);
-    progressMeta->insertWidget(2, m_currentVideoLabel, 1);
-    downloadLayout->addLayout(progressMeta);
-
-    m_downloadProgressBar = new QProgressBar;
-    m_downloadProgressBar->setObjectName(
-        "downloadProgressBar"
-    );
-
-    m_downloadProgressBar->setRange(0, 100);
-    m_downloadProgressBar->setValue(0);
-    m_downloadProgressBar->setFixedHeight(10);
-    m_downloadProgressBar->setToolTip(QStringLiteral("进度条显示当前流进度。分离音视频下载后由 FFmpeg 合并。"));
-    m_downloadProgressBar->setTextVisible(false);
-    connect(m_downloadProgressBar, &QProgressBar::valueChanged, percent, [this, percent](int value) {
-        percent->setText(m_downloadProgressBar->maximum() > 0 && value > 0 ? QString::number(value) + u'%' : QString{});
-    });
-    m_downloadProgressBar->setFormat("%p%");
-
-    downloadLayout->addWidget(m_downloadProgressBar);
+    buttons->addStretch();
     m_downloadPathLabel =
         new HomeElidedLabel(QStringLiteral("保存目录：等待设置"));
 
@@ -5345,19 +5288,19 @@ QWidget* YtdlpGuiRelease_2_0::createHomePage()
         m_parseButton,
         &QPushButton::clicked,
         this,
-        [this]() { startVideoInspection(); }
+        [this, linkDialog]() { startVideoInspection(); if (inspectionBusy()) linkDialog->accept(); }
     );
     connect(m_parseWithCookieButton, &QPushButton::clicked, this,
-            [this]() { startVideoInspection(true); });
+            [this, linkDialog]() { startVideoInspection(true); if (inspectionBusy()) linkDialog->accept(); });
 
-    m_urlInput->inspectRequested = [this]() { startVideoInspection(); };
+    m_urlInput->inspectRequested = [this, linkDialog]() { startVideoInspection(); if (inspectionBusy()) linkDialog->accept(); };
 
     // Add only: no process, configuration read or credential preparation here.
     connect(
         m_batchButton,
         &QPushButton::clicked,
         this,
-        [this]()
+        [this, linkDialog]()
         {
             if (m_batchQueue.running() || downloadSlotOccupied() ||
                 inspectionBusy())
@@ -5377,8 +5320,10 @@ QWidget* YtdlpGuiRelease_2_0::createHomePage()
                 QMessageBox::information(this, "没有可添加链接", "请在「添加链接」中输入以 http:// 或 https:// 开头的链接。仅前缀筛选，不保证可下载。");
                 return;
             }
-            if (!m_pendingBatchPanel->append(input.urls))
-                QMessageBox::information(this, "未添加", "当前无法添加，请等待当前操作结束；已有待执行链接保持不变。");
+            if (m_pendingBatchPanel->append(input.urls))
+                linkDialog->accept();
+            else
+                QMessageBox::information(linkDialog, "未添加", "当前无法添加，请等待当前操作结束；已有待执行链接保持不变。");
         }
     );
 
@@ -5420,6 +5365,8 @@ QWidget* YtdlpGuiRelease_2_0::createHomePage()
         m_playlistLimitSpin->setEnabled(checked && m_playlistCheck->isEnabled());
         if (m_hasVideoInfo && ModeStartupDefault::currentCode(m_modeBox) == ModeStartupDefault::videoAndAudio)
             updateSelectedFormatInfo();
+        else
+            updateDownloadControls();
     });
 
     // 常用语言预设：只把代码填进输入框，之后仍可手工修改。
@@ -5457,13 +5404,6 @@ QWidget* YtdlpGuiRelease_2_0::createHomePage()
     );
 
     connect(
-        m_downloadButton,
-        &QPushButton::clicked,
-        this,
-        &YtdlpGuiRelease_2_0::startSelectedDownload
-    );
-
-    connect(
         m_cancelDownloadButton,
         &QPushButton::clicked,
         this,
@@ -5483,6 +5423,17 @@ QWidget* YtdlpGuiRelease_2_0::createHomePage()
             if (formatsSection->toggleButton()->isChecked())
                 workbench->scroll->ensureWidgetVisible(formatsSection->toggleButton(), 0, 24);
         });
+    });
+    m_pendingBatchPanel->onSelection = [this](int row) { showPendingFormats(row); };
+    connect(m_pendingBatchPanel->formatButton, &QPushButton::clicked, workbench, [workbench, formatsSection] {
+        formatsSection->toggleButton()->setChecked(true);
+        QTimer::singleShot(0, workbench, [workbench, formatsSection] {
+            workbench->scroll->ensureWidgetVisible(formatsSection->toggleButton(), 0, 24);
+        });
+    });
+    connect(views, &QStackedWidget::currentChanged, workbench, [this, formatsCard](int index) {
+        formatsCard->setVisible(index == 0);
+        m_homeVideoCard->setVisible(index == 0 && m_hasVideoInfo);
     });
     return workbench;
 }
@@ -5514,6 +5465,22 @@ QWidget* YtdlpGuiRelease_2_0::createDownloadPage()
     m_recentBatchResultButton->setObjectName("recentBatchResultButton");
     m_recentBatchResultButton->setFixedHeight(34);
     m_recentBatchResultButton->setEnabled(false);
+    auto* progressMeta = new QHBoxLayout;
+    progressMeta->setSpacing(12);
+    m_downloadStatusLabel = mutedLabel("状态：等待开始");
+    m_downloadStatusLabel->setObjectName("downloadStatusLabel");
+    m_downloadStatusLabel->setTextFormat(Qt::PlainText);
+    m_currentVideoLabel = new HomeElidedLabel(QStringLiteral("当前视频：等待开始"));
+    m_currentVideoLabel->setObjectName("downloadCurrentVideoLabel");
+    m_currentVideoLabel->setTextFormat(Qt::PlainText);
+    m_downloadSpeedLabel = mutedLabel("速度：--");
+    m_downloadEtaLabel = mutedLabel("剩余时间：--");
+    layout->addWidget(m_queueOverviewLabel);
+    progressMeta->addWidget(m_downloadStatusLabel);
+    progressMeta->addWidget(m_currentVideoLabel, 1);
+    progressMeta->addWidget(m_downloadSpeedLabel);
+    progressMeta->addWidget(m_downloadEtaLabel);
+    layout->addLayout(progressMeta);
     auto* panel = new CurrentQueuePanel(m_queueOverview, page, QStringLiteral("任务详情"), true);
     panel->setObjectName("workbenchExecutionPanel");
     layout->addWidget(panel, 1);
@@ -6430,7 +6397,7 @@ QWidget* YtdlpGuiRelease_2_0::createSettingsPage()
                     return;
                 }
                 if (sourceUrl.isEmpty())
-                    sourceUrl = g_videoInfo.webpageUrl;
+                    sourceUrl = m_videoInfo.webpageUrl;
 
                 QString host = QUrl(sourceUrl).host();
 
@@ -6867,6 +6834,7 @@ void YtdlpGuiRelease_2_0::initializeStyle()
         }
         QWidget#homeContent QToolButton#workbenchAdvanced:focus,
         QWidget#homeContent QToolButton#workbenchBatchMenu:focus { border-color: #2563EB; }
+        QToolButton#workbenchBatchMenu::menu-indicator { image: none; width: 0; }
         QWidget#homeContent QLineEdit#workbenchTaskSearch {
             padding: 3px 9px; border-color: #DCE4EF; border-radius: 6px; font-size: 13px;
         }
@@ -6879,20 +6847,6 @@ void YtdlpGuiRelease_2_0::initializeStyle()
         QLabel#workbenchSidebarState { color: #148B69; font-size: 14px; }
         QLabel#workbenchSidebarPolicy, QLabel#workbenchSidebarSpeed { color: #60728D; font-size: 12px; }
         QPushButton#openRuntimeLogButton { border-color: transparent; min-height: 30px; }
-
-        QProgressBar#downloadProgressBar {
-            background-color: #E8EFF7;
-            color: #1B4168;
-            border: 1px solid #D2DFED;
-            border-radius: 7px;
-            text-align: center;
-            font-weight: 600;
-        }
-
-        QProgressBar#downloadProgressBar::chunk {
-            background-color: #2563EB;
-            border-radius: 6px;
-        }
 
         QTableView {
             background-color: #FFFFFF;

@@ -4,9 +4,9 @@ Windows x64 媒体下载客户端，基于 Qt Widgets、C++20 和 QProcess，调
 
 ## 当前基线（2026-12-01）
 
-当前源码为 **UI-40 任务工作台及其设置补充**：默认进入「下载任务」，集中输入、规则、待执行／当前执行列表、右侧详情及固定操作栏；历史、设置分类及独立日志保留各自入口。默认解析帧率支持显式保存、下次解析匹配与回退，不影响批次自动选流。
+当前源码包含 UI-40 和 **Issue #1 工作台交互调整**。使用「＋ 添加链接」打开弹窗，在待执行列表勾选后可批量解析，也可在单项详情解析或停止。专业格式按任务显示，应用后保存在原任务。底栏保留两个下载操作，进度和状态在「当前执行」查看。设置中保存的默认解析帧率仅用于当前解析。详情和验收步骤见[工作台交互验证](<docs/verification/workspace/issue-1-task-interactions.md>)。
 
-[UI-40 验证记录](<docs/verification/workspace/ui-40-task-first-workbench.md>)保留此前桌面复验①～③通过、④不通过的结论。2026-12-01 本地全套 Debug **57/57**、标签云端全套 **57/57** 通过；普通 Release 编译、打包与启动检查通过。**新版 Windows 桌面视觉和设置复验待完成**，自动构建不等于最终视觉验收。
+[UI-40 验证记录](<docs/verification/workspace/ui-40-task-first-workbench.md>)保留此前桌面复验①～③通过、④不通过的结论。2026-12-01 本地全套 Debug **57/57**、标签云端全套 **57/57** 通过；该预览构建的普通 Release 编译、打包与启动检查通过。**新版 Windows 桌面视觉和设置复验待完成**，自动构建不等于最终视觉验收。
 
 本轮已统一文档并打通 GitHub 自动构建与预览发布；[v0.6.3-preview.1](https://github.com/zanesu154-rgb/Media-Extract/releases/tag/v0.6.3-preview.1) 已发布，执行结果见 [交付验证记录](<docs/verification/production-flow/github-release-baseline.md>)。旧检查点完整保留于[历史快照](<docs/archive/baseline-before-2026-12-01/README.md>)。
 
@@ -31,6 +31,6 @@ Windows x64 媒体下载客户端，基于 Qt Widgets、C++20 和 QProcess，调
 
 ## 未完成事项
 
-UI-40 最终桌面验收；R21 部分操作焦点／滚动反馈、R09 偶发弹窗位置继续暂缓。R20 已有手动单条检查，自动批量预检查尚未实现；通用列表执行、共享认证／网络上下文和可信续传仍有边界。Chrome 直接读取 Cookie 的已知问题未解决；会员专属样本暂缓。完整需求见[需求账](<docs/planning/requirements.md>)，不因发布构建将未测场景标为通过。
+UI-40 最终桌面验收；R21 部分操作焦点／滚动反馈、R09 偶发弹窗位置继续暂缓。R20 已有手动单项和批量解析，启动下载前的自动批量预检查仍未实现；通用列表执行、共享认证／网络上下文和可信续传仍有边界。Chrome 直接读取 Cookie 的已知问题未解决；会员专属样本暂缓。完整需求见[需求账](<docs/planning/requirements.md>)，不因发布构建将未测场景标为通过。
 
 新会话先读 [AGENTS.md](<AGENTS.md>)；源码入口见[代码地图](<docs/code-map.md>)，当前唯一队列见[开发路线](<docs/development-roadmap.md#1-统一执行入口与当前检查点>)，证据见[验证索引](<docs/verification-index.md>)。使用软件及下载内容时遵守站点规则与内容权利要求。

@@ -6,6 +6,7 @@
 #include <QHash>
 #include <QHeaderView>
 #include <QLabel>
+#include <QMouseEvent>
 #include <QPainter>
 #include <QStyledItemDelegate>
 #include <QVBoxLayout>
@@ -26,6 +27,7 @@ namespace WorkbenchTaskVisuals
         QString meta;
         QColor color;
         int progress = -1;
+        QColor dot;
     };
 
     class RowDelegate final : public QStyledItemDelegate
@@ -43,17 +45,28 @@ namespace WorkbenchTaskVisuals
             const bool enabled = option.state.testFlag(QStyle::State_Enabled);
             QStyleOptionViewItem decorated(option);
             initStyleOption(&decorated, index);
-            if (!cell.title.isEmpty()) decorated.text.clear();
             const auto* style = option.widget ? option.widget->style() : QApplication::style();
 
             painter->save();
             painter->setClipRect(option.rect, Qt::IntersectClip);
             painter->fillRect(option.rect, selected ? QColor("#eef4ff") : QColor(Qt::white));
-            // Keep the native checkbox and focus indication, with unchanged hit-testing and keyboard handling.
-            style->drawControl(QStyle::CE_ItemViewItem, &decorated, painter, option.widget);
+            if (decorated.features.testFlag(QStyleOptionViewItem::HasCheckIndicator))
+            {
+                QStyleOptionButton indicator;
+                indicator.rect = checkRect(decorated, style);
+                if (enabled) indicator.state |= QStyle::State_Enabled;
+                indicator.state |= decorated.checkState == Qt::Checked ? QStyle::State_On : QStyle::State_Off;
+                style->drawPrimitive(QStyle::PE_IndicatorItemViewItemCheck, &indicator, painter, option.widget);
+            }
             if (!cell.title.isEmpty())
             {
-                const QRect textRect = option.rect.adjusted(16, 0, -16, 0);
+                if (cell.dot.isValid())
+                {
+                    painter->setPen(Qt::NoPen);
+                    painter->setBrush(cell.dot);
+                    painter->drawEllipse(QPoint(option.rect.left() + 19, option.rect.center().y()), 4, 4);
+                }
+                const QRect textRect = option.rect.adjusted(cell.dot.isValid() ? 31 : 16, 0, -16, 0);
                 if (!textRect.isEmpty())
                 {
                     QFont font = option.font;
@@ -97,7 +110,30 @@ namespace WorkbenchTaskVisuals
             painter->restore();
         }
 
+        bool editorEvent(QEvent* event, QAbstractItemModel* model, const QStyleOptionViewItem& option,
+            const QModelIndex& index) override
+        {
+            const auto type = event->type();
+            if (!index.flags().testFlag(Qt::ItemIsUserCheckable) ||
+                (type != QEvent::MouseButtonPress && type != QEvent::MouseButtonRelease && type != QEvent::MouseButtonDblClick))
+                return QStyledItemDelegate::editorEvent(event, model, option, index);
+            const auto* mouse = static_cast<QMouseEvent*>(event);
+            const auto* style = option.widget ? option.widget->style() : QApplication::style();
+            if (!option.state.testFlag(QStyle::State_Enabled) || mouse->button() != Qt::LeftButton ||
+                !checkRect(option, style).contains(mouse->position().toPoint())) return false;
+            if (type == QEvent::MouseButtonRelease)
+                return model->setData(index, index.data(Qt::CheckStateRole).toInt() == Qt::Checked
+                    ? Qt::Unchecked : Qt::Checked, Qt::CheckStateRole);
+            return true;
+        }
+
     private:
+        static QRect checkRect(const QStyleOptionViewItem& option, const QStyle* style)
+        {
+            return QStyle::alignedRect(option.direction, Qt::AlignCenter,
+                QSize(style->pixelMetric(QStyle::PM_IndicatorWidth, &option, option.widget),
+                    style->pixelMetric(QStyle::PM_IndicatorHeight, &option, option.widget)), option.rect);
+        }
         const int m_accentColumn;
         const Presentation m_presentation;
     };
@@ -125,8 +161,6 @@ namespace WorkbenchTaskVisuals
         table->setFrameShape(QFrame::NoFrame);
         table->setStyleSheet(QStringLiteral(
             "QAbstractItemView { background: white; border: 0; selection-background-color: #eef4ff; selection-color: #27374e; }"
-            "QAbstractItemView::item { padding-left: 16px; }"
-            "QAbstractItemView::item:selected { background-color: #eef4ff; color: #27374e; }"
             "QHeaderView { background: #f8fafd; }"
             "QHeaderView::section { background: #f8fafd; color: #53657d; border: 0; border-bottom: 1px solid #e5ebf3;"
             " padding: 0 16px; font-size: 12px; font-weight: 600; }"));

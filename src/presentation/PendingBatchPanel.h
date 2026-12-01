@@ -2,6 +2,7 @@
 #include "../application/PendingDownloadItem.h"
 #include "PendingItemDetail.h"
 #include "WorkbenchTaskVisuals.h"
+#include "../../core/YtDlpEngine.h"
 #ifndef Q_MOC_RUN
 #include "../../core/LogSanitizer.h"
 #endif
@@ -43,6 +44,13 @@ class PendingBatchPanel final : public QWidget
     };
 
 public:
+    enum class ParseState { Unparsed, Parsing, Parsed, Failed, Stopped };
+    struct Inspection
+    {
+        ParseState state = ParseState::Unparsed;
+        std::optional<VideoInfo> video;
+    };
+
     explicit PendingBatchPanel(QWidget* parent = nullptr, bool compact = false) : QWidget(parent), m_compact(compact)
     {
         auto* layout = new QVBoxLayout(this);
@@ -179,7 +187,7 @@ public:
             layout->addWidget(hint);
         cancelCheckButton->setEnabled(false);
         connect(precheckButton, &QPushButton::clicked, this, [this] {
-            const int row = selectedAutomaticRow();
+            const int row = m_workbench ? selectedRow() : selectedAutomaticRow();
             if (m_busy || m_requesting || row < 0 || !requestCheck) return;
             m_requesting = true; refresh();
             requestCheck(row, QString(m_urls.at(row)));
@@ -238,7 +246,7 @@ public:
                         retainedRow = highlighted - static_cast<int>(firstNotBefore - indices.cbegin());
                 }
                 for (auto it = indices.crbegin(); it != indices.crend(); ++it)
-                { m_urls.removeAt(*it); m_checked.removeAt(*it); m_exact.removeAt(*it); m_checkResults.removeAt(*it); }
+                    eraseRow(*it);
                 rebuild(retainedRow);
             }
             m_requesting = false; refresh();
@@ -252,7 +260,9 @@ public:
         auto checked = m_checked; checked.append(QList<bool>(urls.size(), true));
         auto exact = m_exact; exact.append(QList<std::optional<DownloadRequests::DownloadRequest>>(urls.size()));
         m_urls.swap(next); m_checked.swap(checked); m_exact.swap(exact);
-        m_checkResults.append(QList<QString>(urls.size())); appendTableRows(); refresh(); return true;
+        m_checkResults.append(QList<QString>(urls.size()));
+        m_inspections.append(QList<Inspection>(urls.size()));
+        appendTableRows(); refresh(); return true;
     }
     bool appendExact(const DownloadRequests::DownloadRequest& request)
     {
@@ -260,13 +270,13 @@ public:
         auto urls = m_urls; auto checked = m_checked; auto exact = m_exact;
         urls.append(request.url()); checked.append(true); exact.append(request);
         m_urls.swap(urls); m_checked.swap(checked); m_exact.swap(exact);
-        m_checkResults.append(QString{}); appendTableRows(); refresh(); return true;
+        m_checkResults.append(QString{}); m_inspections.append(Inspection{}); appendTableRows(); refresh(); return true;
     }
     QStringList urls() const { return m_urls; }
     void clear()
     {
         if (m_busy || m_requesting || m_urls.isEmpty()) return;
-        m_urls.clear(); m_checked.clear(); m_exact.clear(); m_checkResults.clear(); rebuild(); refresh();
+        m_urls.clear(); m_checked.clear(); m_exact.clear(); m_checkResults.clear(); m_inspections.clear(); rebuild(); refresh();
     }
     bool removeSelected()
     {
@@ -275,7 +285,7 @@ public:
         if (selected.size() != 1) return false;
         const int row = selected.first().row();
         if (row < 0 || row >= m_urls.size()) return false;
-        m_urls.removeAt(row); m_checked.removeAt(row); m_exact.removeAt(row); m_checkResults.removeAt(row);
+        eraseRow(row);
         rebuild(); refresh(); return true;
     }
     bool toggleAllChecked()
@@ -305,13 +315,63 @@ public:
         if (confirmed && !m_busy)
         {
             m_exact[row].reset();
-            const QSignalBlocker blocker(table);
-            table->item(row, 1)->setText(QStringLiteral("自动规则（未检查）"));
+            if (!m_workbench)
+            {
+                const QSignalBlocker blocker(table);
+                table->item(row, 1)->setText(automaticStatus(row));
+            }
+            table->viewport()->update();
         }
         m_requesting = false; refresh();
         return confirmed && !m_busy;
     }
     void setExecutionBusy(bool busy) { m_busy = busy; refresh(); }
+    int selectedRow() const
+    {
+        const auto rows = table->selectionModel()->selectedRows();
+        return rows.size() == 1 ? rows.first().row() : -1;
+    }
+    QList<int> checkedRows() const
+    {
+        QList<int> result;
+        for (int row = 0; row < m_checked.size(); ++row)
+            if (m_checked.at(row)) result.append(row);
+        return result;
+    }
+    const Inspection* inspection(int row) const
+    {
+        return row >= 0 && row < m_inspections.size() ? &m_inspections.at(row) : nullptr;
+    }
+    QString exactFormatId(int row) const
+    {
+        if (row < 0 || row >= m_exact.size() || !m_exact.at(row)) return {};
+        return std::get<DownloadRequests::ExactSelection>(m_exact.at(row)->selection()).formatId;
+    }
+    bool setExact(int row, const DownloadRequests::DownloadRequest& request)
+    {
+        if (m_busy || m_requesting || row != selectedRow() || row < 0 || row >= m_urls.size() ||
+            !validPendingItem({m_urls.at(row), request})) return false;
+        m_exact[row] = request;
+        table->viewport()->update();
+        refresh();
+        return true;
+    }
+    void setInspection(int row, ParseState state, std::optional<VideoInfo> video = {})
+    {
+        if (!inspection(row)) return;
+        m_inspections[row] = {state, std::move(video)};
+        table->item(row, 1)->setText(parseLabel(state));
+        table->viewport()->update();
+        refresh();
+        if (row == selectedRow() && onSelection) onSelection(row);
+    }
+    void setActiveInspection(int row, bool cancellable)
+    {
+        m_activeInspection = row;
+        m_canStopInspection = cancellable;
+        refresh();
+    }
+    std::function<void(int)> onSelection;
     void showCheckResult(int row, const QString& result)
     {
         if (row < 0 || row >= m_checkResults.size() || m_exact.at(row)) return;
@@ -330,6 +390,11 @@ public:
     {
         if (!m_compact || m_workbench) return;
         m_workbench = true;
+        precheckButton->setText(QStringLiteral("解析视频"));
+        precheckButton->setObjectName("workbenchParseTask");
+        precheckButton->setToolTip(QStringLiteral("匿名解析当前任务，获取可用格式"));
+        cancelCheckButton->setText(QStringLiteral("停止解析"));
+        cancelCheckButton->setObjectName("workbenchStopParse");
         auto* outer = qobject_cast<QVBoxLayout*>(layout());
         auto* frame = findChild<QFrame*>(QStringLiteral("pendingWorkspaceFrame"));
         auto* listPane = m_columns->itemAt(0)->widget();
@@ -388,10 +453,12 @@ public:
                 return WorkbenchTaskVisuals::Cell{index.data().toString(), itemSource(row), {}};
             if (index.column() == 1)
             {
-                const auto status = m_exact.at(row) ? QStringLiteral("未验证下载")
-                    : m_checkResults.at(row).isEmpty() ? QStringLiteral("未联网检查")
-                    : QStringLiteral("已检查 · 见详情");
-                return WorkbenchTaskVisuals::Cell{status, {}, QColor("#53657d")};
+                const auto state = m_inspections.at(row).state;
+                QColor dot("#64748b");
+                if (state == ParseState::Parsing) dot = QColor("#2563eb");
+                if (state == ParseState::Parsed) dot = QColor("#15803d");
+                if (state == ParseState::Failed) dot = QColor("#b91c1c");
+                return WorkbenchTaskVisuals::Cell{parseLabel(state), {}, {}, -1, dot};
             }
             return WorkbenchTaskVisuals::Cell{};
         }));
@@ -401,6 +468,9 @@ public:
         m_detailLead = WorkbenchTaskVisuals::addDetailLead(detailLayout, 1);
         detail->setObjectName("workbenchPendingDetail");
         detail->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+        formatButton = new QPushButton(QStringLiteral("查看专业格式"), detailPane);
+        formatButton->setObjectName("workbenchTaskFormats");
+        detailLayout->insertWidget(detailLayout->count() - 1, formatButton, 0, Qt::AlignLeft);
         refresh();
     }
 
@@ -420,6 +490,7 @@ public:
     QPushButton* restoreButton = nullptr;
     QPushButton* precheckButton = nullptr;
     QPushButton* cancelCheckButton = nullptr;
+    QPushButton* formatButton = nullptr;
     QTableWidget* table = nullptr;
 protected:
     void resizeEvent(QResizeEvent* event) override
@@ -453,6 +524,29 @@ private:
     WorkbenchTaskVisuals::DetailLead m_detailLead;
     QString m_search;
     int m_detailIndex = 1;
+    int m_activeInspection = -1;
+    int m_displayedRow = -2;
+    bool m_canStopInspection = false;
+
+    static QString parseLabel(ParseState state)
+    {
+        switch (state)
+        {
+        case ParseState::Parsing: return QStringLiteral("解析中");
+        case ParseState::Parsed: return QStringLiteral("解析成功");
+        case ParseState::Failed: return QStringLiteral("解析失败");
+        case ParseState::Stopped: return QStringLiteral("已停止");
+        default: return QStringLiteral("未解析");
+        }
+    }
+    void eraseRow(int row)
+    {
+        m_urls.removeAt(row);
+        m_checked.removeAt(row);
+        m_exact.removeAt(row);
+        m_checkResults.removeAt(row);
+        m_inspections.removeAt(row);
+    }
 
     void updateColumnStretch()
     {
@@ -510,6 +604,7 @@ private:
     }
     void rebuild(int retainedRow = -1)
     {
+        m_displayedRow = -2;
         const QSignalBlocker blocker(table);
         const QSignalBlocker selectionBlocker(table->selectionModel());
         table->clearContents();
@@ -530,7 +625,8 @@ private:
         {
             table->setItem(row, 0, new QTableWidgetItem(m_compact
                 ? QStringLiteral("输入 %1").arg(row + 1) : QString::number(row + 1)));
-            table->setItem(row, 1, new QTableWidgetItem(m_exact.at(row) ? QStringLiteral("精确快照（未验证下载）") : automaticStatus(row)));
+            table->setItem(row, 1, new QTableWidgetItem(m_workbench ? parseLabel(m_inspections.at(row).state)
+                : m_exact.at(row) ? QStringLiteral("精确快照（未验证下载）") : automaticStatus(row)));
             auto* check = new QTableWidgetItem;
             check->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsUserCheckable);
             check->setCheckState(m_checked.at(row) ? Qt::Checked : Qt::Unchecked);
@@ -574,7 +670,13 @@ private:
                 m_detailLead.set(QStringLiteral("输入 %1").arg(selected + 1),
                     QStringLiteral("%1 · %2").arg(itemStrategy(selected), m_checked.at(selected)
                         ? QStringLiteral("本次已勾选") : QStringLiteral("本次未勾选")));
-            if (m_compact && !m_exact.at(selected) && m_checkResults.at(selected).isEmpty())
+            if (m_workbench)
+            {
+                detail->setText(QStringLiteral("格式策略\n%1\n\n检查状态\n%2")
+                    .arg(itemStrategy(selected), parseLabel(m_inspections.at(selected).state)));
+                detail->setToolTip(QStringLiteral("<qt>") + fullDetail.toHtmlEscaped().replace(u'\n', QStringLiteral("<br>")) + QStringLiteral("</qt>"));
+            }
+            else if (m_compact && !m_exact.at(selected) && m_checkResults.at(selected).isEmpty())
             {
                 detail->setText(QStringLiteral("输入 %1 · %2\n\n格式策略\n自动规则\n\n检查状态\n未联网检查")
                     .arg(selected + 1).arg(m_checked.at(selected) ? QStringLiteral("已勾选") : QStringLiteral("未勾选")));
@@ -592,17 +694,29 @@ private:
             detail->setText(QStringLiteral("请选择一行待执行项目查看只读详情；高亮与下载勾选分开。"));
             detail->setToolTip(QString{});
         }
-        precheckButton->setEnabled(!m_busy && !m_requesting && requestCheck && selectedAutomaticRow() >= 0);
+        precheckButton->setEnabled(!m_busy && !m_requesting && requestCheck &&
+            (m_workbench ? selected >= 0 : selectedAutomaticRow() >= 0));
+        if (m_workbench)
+        {
+            cancelCheckButton->setEnabled(selected >= 0 && selected == m_activeInspection && m_canStopInspection);
+            if (formatButton) formatButton->setEnabled(selected >= 0 && m_inspections.at(selected).video.has_value());
+        }
         detail->updateGeometry();
-        table->setEnabled(!m_busy && !m_requesting);
+        table->setEnabled((!m_busy || m_activeInspection >= 0) && !m_requesting);
         startButton->setEnabled(!m_busy && !m_requesting && checked > 0);
         clearButton->setEnabled(!m_busy && !m_requesting && !m_urls.isEmpty());
         removeButton->setEnabled(!m_busy && !m_requesting && table->selectionModel()->selectedRows().size() == 1);
         const bool hasExactSelection = selected >= 0 && selected < m_exact.size() && m_exact.at(selected).has_value();
         restoreButton->setEnabled(!m_busy && !m_requesting && hasExactSelection);
         if (m_compact) restoreButton->setVisible(hasExactSelection);
+        if (onSelection && m_displayedRow != selected)
+        {
+            m_displayedRow = selected;
+            onSelection(selected);
+        }
     }
     QList<QString> m_checkResults;
+    QList<Inspection> m_inspections;
     QStringList m_urls;
     QList<bool> m_checked;
     QList<std::optional<DownloadRequests::DownloadRequest>> m_exact;

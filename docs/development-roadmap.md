@@ -4,11 +4,9 @@
 
 ## 1. 统一执行入口与当前检查点
 
-**本轮已完成：统一项目基线，提交到 zanesu154-rgb/Media-Extract，并打通自动 Release 构建及预览发布。** 用户于 2026-12-01 明确授权。范围限文档、构建／打包／工作流及必要修复，不扩展下载功能，不触碰用户保留的 `x64-release` 或真实凭证。
+**当前交付为 [Issue #1 工作台交互](https://github.com/zanesu154-rgb/Media-Extract/issues/1)。** 已接入链接弹窗、待执行解析和专业格式、精简底栏及任务行选中绘制。已有 0.6.3 预览构建和发布记录见[交付验证](<verification/production-flow/github-release-baseline.md>)。
 
-已交付 0.6.3 预览标签、源码、文档、Debug 回归和隔离 Release 打包／自动发布；本地及云端全套均 57/57，发布附件齐全。实际结果见[本轮验证](<verification/production-flow/github-release-baseline.md>)。
-
-**唯一下一动作：UI-40④ 与设置补充的 Windows 实机复验，等待用户安排。** 前次①～③通过、④不通过；新版工作台、规则展开及设置布局的离屏测试已有记录，但尚未取得最新桌面通过反馈。以[UI-40 验证页](<verification/workspace/ui-40-task-first-workbench.md>)末尾步骤为准，不自行开始下一项功能。
+**唯一下一动作是 Windows 桌面复验。** 按 [Issue #1 验收步骤](<verification/workspace/issue-1-task-interactions.md>)核对实装交互，并保留[此前 UI-40 视觉和设置复验](<verification/workspace/ui-40-task-first-workbench.md>)的证据边界。
 
 ### 已完成主线及保留边界
 
@@ -24,6 +22,6 @@
 
 ## 2. 暂缓与后续规则
 
-R21 焦点／滚动反馈、R09 弹窗位置暂缓；影响可达性、选项或执行数据时重评。R20 批量预检查依赖共享解析上下文。会员专属档位在具备资格和样本时再验，不为测试清除或读取真实凭证。规划中的并发、直播、转换、模板与工具管理按[工作包](<planning/work-packages.md>)另行授权。
+R21 焦点／滚动反馈、R09 弹窗位置暂缓；影响可达性、选项或执行数据时重评。R20 手动批量解析已接入，下载前自动预检查仍依赖共享解析上下文。会员专属档位在具备资格和样本时再验，不为测试清除或读取真实凭证。规划中的并发、直播、转换、模板与工具管理按[工作包](<planning/work-packages.md>)另行授权。
 
 本地开发只用 x64 Debug；本轮云端普通 Release 位于独立 CI 路径，不重建用户日用 Release。每步区分静态、助手自动、用户现场和未覆盖证据，更新对应验证页；长期协作规则见[项目技能](<../skills/media-downloader-dev/SKILL.md>)。
