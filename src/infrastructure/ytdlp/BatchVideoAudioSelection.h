@@ -91,10 +91,18 @@ namespace YtDlpAdapter
             return options;
         }
         const auto plans = FormatSelectionPolicy::videoAudioPlans(info.formats, options.container);
-        const int index = FormatSelectionPolicy::recommendedIndex(info.formats,
-            {0, maxHeight, 0, false, info.extractor}, &plans);
-        if (index < 0) return std::nullopt;
-        const auto selected = prepareExactFormat(options.mode, info.formats.at(index), {}, &plans);
+        const auto recommendation = FormatSelectionPolicy::recommendVideoAudio(info,
+            {0, maxHeight, 0, false, info.extractor}, plans);
+        if (recommendation.index < 0) return std::nullopt;
+        const auto& format = info.formats.at(recommendation.index);
+        if (recommendation.acFunNativeHls)
+        {
+            options.formatId = format.formatId;
+            options.mergeAudioVideo = false;
+            options.streamEvidence = VideoAudioSelector::StreamEvidence::AcFunNativeHls;
+            return options;
+        }
+        const auto selected = prepareExactFormat(options.mode, format, {}, &plans);
         if (selected.status != ExactPreparationStatus::Ready) return std::nullopt;
         options.formatId = selected.formatId;
         options.audioFormatId = selected.audioFormatId;

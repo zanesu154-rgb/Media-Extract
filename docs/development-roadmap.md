@@ -4,9 +4,9 @@
 
 ## 1. 统一执行入口与当前检查点
 
-**当前交付为 [Issue #3 工作台修正](https://github.com/zanesu154-rgb/Media-Extract/issues/3)。** Issue #1 的七项已通过用户桌面验收。本轮调整链接弹窗、复选框和待执行解析的 Cookie 选择。已有 0.6.3 预览构建和发布记录见[交付验证](<verification/production-flow/github-release-baseline.md>)。
+**当前交付为 [Issue #5 AcFun 自动下载](https://github.com/zanesu154-rgb/Media-Extract/issues/5)。** Issue #3 的五项已通过用户桌面验收。当前修复补足 AcFunVideo 原生 HLS 在无编码元数据时的自动推荐和逐链接选流。参见[复验步骤](<verification/production-flow/issue-5-acfun-download.md>)。
 
-**唯一下一动作是 Windows 桌面复验。** 按 [Issue #3 验收步骤](<verification/workspace/issue-3-workbench.md>)核对实装交互，并保留[此前 UI-40 视觉和设置复验](<verification/workspace/ui-40-task-first-workbench.md>)的证据边界。
+**当前下一动作是等待 Issue #5 实机确认。** 通过后进行 R20 的逐链接失败诊断，先让任务详情显示能可靠归类的脱敏原因。详细顺序见 [Issue #5 后续开发](<verification/production-flow/issue-5-acfun-download.md#下一项开发>)。
 
 ### 已完成主线及保留边界
 

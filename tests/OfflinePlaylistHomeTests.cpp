@@ -1369,6 +1369,89 @@ int main(int argc, char* argv[])
             if (!check(!enabled->isChecked() && history->rowCount() == 1, "disabling keeps existing history")) return 1;
             const auto pausedHistory = BatchHistory::read(run.filePath("history"));
 
+            {
+                YtdlpGuiRelease_2_0 acFunWindow;
+                acFunWindow.show();
+                auto* queue = pendingPanel(acFunWindow);
+                auto* tab = acFunWindow.findChild<QPushButton*>("workbenchPendingTab");
+                auto* playlist = acFunWindow.findChild<QCheckBox*>("workbenchPlaylistCheck");
+                auto* formats = acFunWindow.findChild<QTableWidget*>("formatsTable");
+                auto* summary = acFunWindow.findChild<QLabel*>("selectedFormatLabel");
+                auto* fps = acFunWindow.findChild<QComboBox*>("workbenchParsedFps");
+                const auto choose = [&](const QString& value) {
+                    const auto* viewport = acFunWindow.findChild<QScrollArea*>("homeScrollArea");
+                    for (auto* box : viewport->findChildren<QComboBox*>())
+                    {
+                        const int index = box->findText(value);
+                        if (index >= 0) { box->setCurrentIndex(index); return true; }
+                    }
+                    return false;
+                };
+                if (!queue || !tab || !playlist || !formats || !summary || !fps ||
+                    !choose(QStringLiteral("视频和音频")) || !choose(QStringLiteral("最高画质（自动选择）")) ||
+                    !choose(QStringLiteral("MP4"))) return 1;
+                playlist->setChecked(false);
+
+                const auto finish = [&](bool download, const QString& expected, const auto& start) {
+                    QEventLoop loop;
+                    QTimer poll;
+                    bool ok = false;
+                    QObject::connect(&poll, &QTimer::timeout, &loop, [&] {
+                        if (auto* modal = qobject_cast<QDialog*>(QApplication::activeModalWidget()))
+                        {
+                            if (modal->objectName() == QStringLiteral("pendingInspectionLogin"))
+                            {
+                                modal->findChild<QPushButton*>("pendingInspectionAnonymous")->click();
+                                return;
+                            }
+                            if (auto* message = qobject_cast<QMessageBox*>(modal))
+                            {
+                                ok = download && message->windowTitle() == QStringLiteral("批量下载结束") &&
+                                    message->text().contains(expected);
+                                message->accept();
+                                loop.quit();
+                                return;
+                            }
+                            for (auto* button : modal->findChildren<QPushButton*>())
+                                if (button->text() == QStringLiteral("开始下载") && button->isEnabled())
+                                { button->click(); return; }
+                        }
+                        else if (!download && queue->inspection(0) &&
+                            queue->inspection(0)->state == PendingBatchPanel::ParseState::Parsed)
+                        {
+                            ok = true;
+                            loop.quit();
+                        }
+                    });
+                    QTimer::singleShot(6500, &loop, &QEventLoop::quit);
+                    poll.start(10);
+                    start();
+                    if (!ok) loop.exec();
+                    return ok;
+                };
+                const auto outputIs = [&](const QString& name, const QByteArray& selector) {
+                    QFile file(run.filePath(QStringLiteral("legacy/issue5-%1.mp4").arg(name)));
+                    return file.open(QIODevice::ReadOnly) && file.readAll() == selector;
+                };
+                if (!check(queue->append({"https://example.invalid/issue5-acfun-single"}) &&
+                    finish(true, QStringLiteral("成功 1 个，失败 0 个"), [&] { queue->startButton->click(); }) &&
+                    outputIs("acfun-single", "4"), "unparsed AcFun single uses its best original ID end to end")) return 1;
+
+                tab->click();
+                if (!queue->append({"https://example.invalid/issue5-acfun-mixed", "https://example.invalid/issue5-known"})) return 1;
+                queue->table->selectRow(0);
+                if (!check(finish(false, {}, [&] { queue->precheckButton->click(); }),
+                    "AcFun metadata is parsed with the production pending entry")) return 1;
+                fps->setCurrentIndex(0);
+                const auto selected = formats->selectionModel()->selectedRows();
+                if (!check(selected.size() == 1 && formats->item(selected.first().row(), 0)->text() == "4" &&
+                    summary->text().contains(QStringLiteral("音轨待确认")) && queue->exactFormatId(0).isEmpty(),
+                    "parsing auto-selects the original HLS ID while the queued request stays automatic")) return 1;
+                if (!check(finish(true, QStringLiteral("成功 2 个，失败 0 个"), [&] { queue->startButton->click(); }) &&
+                    outputIs("acfun-mixed", "4") && outputIs("known", "known-av"),
+                    "mixed batch resolves AcFun and the verified source independently")) return 1;
+            }
+
             QFile savedCookie(run.filePath("fictional-cookie.dat"));
             if (!savedCookie.open(QIODevice::WriteOnly | QIODevice::NewOnly) || savedCookie.write("fictional") != 9) return 1;
             savedCookie.close();

@@ -420,6 +420,54 @@ int main(int argc, char* argv[])
         check(Policy::isVisible(videoOnly, {1, 0, 0, true, "youtube"}), "strict audio setting does not filter video mode");
     }
     using Evidence = VideoAudioSelector::StreamEvidence;
+    {
+        VideoFormat lower;
+        lower.formatId = "2";
+        lower.extension = "mp4";
+        lower.protocol = "m3u8_native";
+        lower.width = 720;
+        lower.height = 1280;
+        lower.fps = 30;
+        lower.totalBitrate = 2000;
+        auto higher = lower;
+        higher.formatId = "3";
+        higher.width = 1080;
+        higher.height = 1920;
+        higher.totalBitrate = 3230;
+        auto best = higher;
+        best.formatId = "4";
+        best.totalBitrate = 5710;
+        VideoInfo info;
+        info.extractorKey = "AcFunVideo";
+        info.formats = {lower, higher, best};
+        const auto recommend = [&](int height = 0, double fps = 0) {
+            return Policy::recommendVideoAudio(info, {0, height, fps}, Policy::videoAudioPlans(info.formats, "mp4"));
+        };
+        check(recommend().index == 2 && recommend().acFunNativeHls &&
+            Policy::streamKind(best) == Policy::StreamKind::Unknown,
+            "AcFun native HLS ranks the reported vertical formats without claiming audio evidence");
+        check(recommend(1440, 30).index == 0 && recommend(1080).index < 0 && recommend(0, 60).index < 0,
+            "AcFun fallback preserves the resolution and FPS filters");
+        auto confirmed = lower;
+        confirmed.videoCodec = "avc1";
+        confirmed.audioCodec = "mp4a";
+        info.formats.append(confirmed);
+        info.formats.last().formatId = "verified-av";
+        check(recommend().index == 3 && !recommend().acFunNativeHls, "a verified plan beats unknown HLS");
+        info.formats = {best, best};
+        check(recommend().index < 0, "ambiguous AcFun format IDs remain ineligible");
+        info.formats = {best};
+        info.formats[0].audioCodec = "none";
+        check(recommend().index < 0, "explicitly missing audio remains ineligible");
+        info.formats = {best};
+        info.extractorKey = "Generic";
+        check(recommend().index < 0, "generic HLS does not enter the AcFun compatibility rule");
+        info.extractorKey = "AcFunVideo";
+        info.isLive = true;
+        check(recommend().index < 0, "live media does not enter the AcFun VOD rule");
+    }
+    check(VideoAudioSelector::build("4", "", true, Evidence::AcFunNativeHls) == "4",
+          "AcFun compatibility requests the exact original ID");
     check(VideoAudioSelector::build("5", "", true, Evidence::UnknownConfirmed) == "5",
           "consented unknown format uses exact ID without acodec or bestaudio");
     check(VideoAudioSelector::build("137", "140", true, Evidence::Unspecified) == "137+140",

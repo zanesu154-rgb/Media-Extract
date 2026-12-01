@@ -36,6 +36,14 @@ namespace FormatSelectionPolicy
     bool canTryUnknownVideoAudio(const QVector<VideoFormat>& formats, const VideoFormat& selected);
     VideoAudioPlans videoAudioPlans(const QVector<VideoFormat>& formats, const QString& mergeContainer);
 
+    struct VideoAudioRecommendation
+    {
+        int index = -1;
+        bool acFunNativeHls = false;
+    };
+    VideoAudioRecommendation recommendVideoAudio(const VideoInfo& info, const Criteria& criteria,
+        const VideoAudioPlans& plans);
+
     // Source-vector index or -1. With plans, mode 0 has no first-visible
     // fallback: admitted rows rank by height, FPS group, video codec, explicit
     // vbr within a recognized codec group, then native muxed delivery.
