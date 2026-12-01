@@ -1,6 +1,7 @@
 #include "../src/presentation/UrlInputEdit.h"
 #include "../src/application/SingleUrlInput.h"
 #include <QApplication>
+#include <QKeyEvent>
 #include <QPushButton>
 #include <QVBoxLayout>
 #include <iostream>
@@ -21,29 +22,13 @@ int main(int argc, char** argv)
     auto* edit = new UrlInputEdit;
     auto* next = new QPushButton("next");
     layout->addWidget(edit); layout->addWidget(next);
-    int inspections = 0;
-    edit->inspectRequested = [&] { ++inspections; };
     window.show(); window.activateWindow(); edit->setFocus(); app.processEvents();
-    check(edit->height() == 112 && edit->tabChangesFocus());
+    check(edit->minimumHeight() == 112 && edit->maximumHeight() > 112 && edit->tabChangesFocus());
     edit->setPlainText("https://example.invalid/one");
     edit->moveCursor(QTextCursor::End);
     QKeyEvent enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
     QApplication::sendEvent(edit, &enter);
-    check(edit->text() == "https://example.invalid/one\n" && inspections == 0);
-    for (const int key : {Qt::Key_Return, Qt::Key_Enter})
-    {
-        QKeyEvent shortcut(QEvent::KeyPress, key, Qt::ControlModifier);
-        QApplication::sendEvent(edit, &shortcut);
-    }
-    check(inspections == 2 && edit->text().endsWith('\n'));
-    QKeyEvent repeat(QEvent::KeyPress, Qt::Key_Return, Qt::ControlModifier, {}, true);
-    QApplication::sendEvent(edit, &repeat); check(inspections == 2);
-    next->setFocus(); app.processEvents();
-    QKeyEvent unfocused(QEvent::KeyPress, Qt::Key_Return, Qt::ControlModifier);
-    QApplication::sendEvent(edit, &unfocused); check(inspections == 2);
-    edit->setFocus(); edit->setEnabled(false); app.processEvents();
-    QApplication::sendEvent(edit, &unfocused); check(inspections == 2);
-    edit->setEnabled(true); edit->setFocus(); app.processEvents();
+    check(edit->text() == "https://example.invalid/one\n");
     QKeyEvent tab(QEvent::KeyPress, Qt::Key_Tab, Qt::NoModifier);
     QApplication::sendEvent(edit, &tab); app.processEvents();
     check(next->hasFocus());

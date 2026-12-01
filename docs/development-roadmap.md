@@ -4,9 +4,9 @@
 
 ## 1. 统一执行入口与当前检查点
 
-**当前交付为 [Issue #1 工作台交互](https://github.com/zanesu154-rgb/Media-Extract/issues/1)。** 已接入链接弹窗、待执行解析和专业格式、精简底栏及任务行选中绘制。已有 0.6.3 预览构建和发布记录见[交付验证](<verification/production-flow/github-release-baseline.md>)。
+**当前交付为 [Issue #3 工作台修正](https://github.com/zanesu154-rgb/Media-Extract/issues/3)。** Issue #1 的七项已通过用户桌面验收。本轮调整链接弹窗、复选框和待执行解析的 Cookie 选择。已有 0.6.3 预览构建和发布记录见[交付验证](<verification/production-flow/github-release-baseline.md>)。
 
-**唯一下一动作是 Windows 桌面复验。** 按 [Issue #1 验收步骤](<verification/workspace/issue-1-task-interactions.md>)核对实装交互，并保留[此前 UI-40 视觉和设置复验](<verification/workspace/ui-40-task-first-workbench.md>)的证据边界。
+**唯一下一动作是 Windows 桌面复验。** 按 [Issue #3 验收步骤](<verification/workspace/issue-3-workbench.md>)核对实装交互，并保留[此前 UI-40 视觉和设置复验](<verification/workspace/ui-40-task-first-workbench.md>)的证据边界。
 
 ### 已完成主线及保留边界
 

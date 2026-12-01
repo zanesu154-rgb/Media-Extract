@@ -5,7 +5,7 @@
 ## 实际运行路径
 
 1. **入口与页面：** [主窗口实现](<../YtdlpGuiRelease_2.0.cpp>)及[声明](<../YtdlpGuiRelease_2.0.h>)负责应用入口、导航、设置和执行编排。`createHomePage` 构建默认「下载任务」工作台，使用链接弹窗，集中规则与暂存并嵌入 `createDownloadPage` 当前执行视图；`createHistoryPage` 在普通 Debug 启用最近 20 批历史、内联详情与删除控制，普通 Release 保留占位；`createSettingsPage` 按分类显示设置。当前按钮原名见 [当前控件](<gui/current-controls.md>)。
-2. **解析：** `startVideoInspection` 检查占用与单链接输入，冻结本次解析输入；[YtDlpEngine](<../core/YtDlpEngine.cpp>) 的 `inspect` 启动 QProcess，用 `--dump-single-json --skip-download --no-playlist`，JSON 结果进入格式表和推荐。[InvocationArguments](<../src/infrastructure/ytdlp/InvocationArguments.h>) 为解析和下载共用 `--ignore-config` 及 `childEnvironment()`（`invocation_arguments`）；继承环境，仅覆写两个 Python UTF-8 变量，不隔离代理。普通解析不传应用凭证；「使用已导入 Cookie 解析…」显式确认后走 M1 临时副本，`finishInspectionCookie` 在进程终态后清理；不传浏览器选项。受控进程测试 `inspection_process`。
+2. **解析：** `startPendingParsing` 统一处理单项和批量入口的登录方式选择。匿名解析只接受有效 HTTP(S) 链接，已导入 Cookie 解析仅接受不含账户信息的 HTTPS 链接。每项使用自己的临时 Cookie 文件，在子进程退出后清理。解析成功的凭证版本随行保存，后续精确格式请求沿用既有版本保护。[YtDlpEngine](<../core/YtDlpEngine.cpp>) 使用 `--dump-single-json --skip-download --no-playlist` 获取格式元数据。受控进程测试为 `inspection_process`，主窗回归为 `normal_home_public_candidate`。
 3. **待执行解析与暂存。** 「添加链接」弹窗经本地前缀筛选添加自动项。批量解析只取勾选项目，单项解析使用高亮项目。主窗 `startPendingParsing` 和 `parseNextPending` 通过 `SingleInspectionCheck` 串行获取元数据，`PendingBatchPanel` 按输入位置保存状态和结果。结构操作在解析期间锁定，仍可切换高亮和停止当前解析项。`showPendingFormats` 先清表再加载新选中的结果，「应用所选格式到任务」更新原行请求。下载确认取已勾选快照，成功登记后才移除交接项。
 4. **共同启动与结算：** `prepareDownloadRequest` 绑定当前不可变请求 → 读回映射 → `prepareCookieForTask`（生产 M1）→ 最后绑定临时路径。`launchPreparedDownload` 换引擎实例、重开结算门禁及分配新 D 编号；[YtDlpDownloadEngine](<../core/YtDlpDownloadEngine.cpp>) 构造参数数组、调用外部工具并处理结构化进度和后处理。当前有效任务 Cookie 文件优先于浏览器选项。终态处理先过一次结算门禁，派发下一项有批次票据。停止后的继续沿同实例和 D 编号；确认取消结束整批、保留文件，不保证无损续传或所有迟到事件隔离。
 
