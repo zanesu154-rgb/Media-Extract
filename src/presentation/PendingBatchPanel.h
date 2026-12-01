@@ -49,6 +49,7 @@ public:
     {
         ParseState state = ParseState::Unparsed;
         std::optional<VideoInfo> video;
+        std::optional<quint64> cookieRevision;
     };
 
     explicit PendingBatchPanel(QWidget* parent = nullptr, bool compact = false) : QWidget(parent), m_compact(compact)
@@ -356,10 +357,11 @@ public:
         refresh();
         return true;
     }
-    void setInspection(int row, ParseState state, std::optional<VideoInfo> video = {})
+    void setInspection(int row, ParseState state, std::optional<VideoInfo> video = {},
+        std::optional<quint64> cookieRevision = {})
     {
         if (!inspection(row)) return;
-        m_inspections[row] = {state, std::move(video)};
+        m_inspections[row] = {state, std::move(video), cookieRevision};
         table->item(row, 1)->setText(parseLabel(state));
         table->viewport()->update();
         refresh();
@@ -623,10 +625,14 @@ private:
         table->setRowCount(static_cast<int>(m_urls.size()));
         for (int row = first; row < table->rowCount(); ++row)
         {
-            table->setItem(row, 0, new QTableWidgetItem(m_compact
-                ? QStringLiteral("输入 %1").arg(row + 1) : QString::number(row + 1)));
-            table->setItem(row, 1, new QTableWidgetItem(m_workbench ? parseLabel(m_inspections.at(row).state)
-                : m_exact.at(row) ? QStringLiteral("精确快照（未验证下载）") : automaticStatus(row)));
+            const auto setLabel = [this, row](int column, const QString& label) {
+                auto* item = new QTableWidgetItem(label);
+                item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable);
+                table->setItem(row, column, item);
+            };
+            setLabel(0, m_compact ? QStringLiteral("输入 %1").arg(row + 1) : QString::number(row + 1));
+            setLabel(1, m_workbench ? parseLabel(m_inspections.at(row).state)
+                : m_exact.at(row) ? QStringLiteral("精确快照（未验证下载）") : automaticStatus(row));
             auto* check = new QTableWidgetItem;
             check->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsUserCheckable);
             check->setCheckState(m_checked.at(row) ? Qt::Checked : Qt::Unchecked);

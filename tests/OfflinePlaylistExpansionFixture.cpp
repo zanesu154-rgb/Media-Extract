@@ -14,6 +14,30 @@ int main(int argc, char** argv)
 {
     const QCoreApplication app(argc, argv);
     const auto args = app.arguments();
+    const auto loginTask = QRegularExpression(R"(\Ahttps://example\.invalid/issue3-(first|second|slow)\z)").match(args.last());
+    if (loginTask.hasMatch())
+    {
+        if (!args.contains("--dump-single-json") || !args.contains("--skip-download") ||
+            !args.contains("--no-playlist") || args.contains("--cookies-from-browser")) return 2;
+        const auto id = loginTask.captured(1);
+        const int cookie = args.indexOf("--cookies");
+        if (cookie >= 0)
+        {
+            QFile jar(args.value(cookie + 1));
+            if (!jar.open(QIODevice::ReadOnly) || jar.readAll() != "issue3-fictional-jar") return 3;
+        }
+        if (id == "slow")
+        {
+            QTimer::singleShot(10000, &app, &QCoreApplication::quit);
+            return app.exec();
+        }
+        const auto formatId = (cookie >= 0 ? QStringLiteral("cookie-") : QStringLiteral("anonymous-")) + id;
+        const QJsonObject format{{"format_id", formatId}, {"height", 480}, {"vcodec", "avc1"},
+            {"acodec", "none"}, {"ext", "mp4"}};
+        const QJsonObject video{{"title", id}, {"id", id}, {"extractor_key", "Fixture"}, {"formats", QJsonArray{format}}};
+        std::puts(QJsonDocument(video).toJson(QJsonDocument::Compact).constData());
+        return 0;
+    }
     const auto task = QRegularExpression(R"(\Ahttps://example\.invalid/issue1-(slow|first|second|failure|unchecked)\z)").match(args.last());
     if (task.hasMatch())
     {

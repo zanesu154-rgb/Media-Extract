@@ -10,6 +10,7 @@
 - [凭证实验与生产门槛](<verification/credentials/README.md>)：G1-03d-10–23：纯内存协议、虚构文件与接入条件，不是现行 M1 用法。
 - [生产入口接线](<verification/production-flow/README.md>)：G1-03e-1–6：请求快照、准入、一次终态和旧实例信号门禁。
 - [批量与单项队列](<verification/queue/README.md>)：G1-03f/g：结算、计数、标题、单批共享模型。
+- [Issue #3 工作台修正](<verification/workspace/issue-3-workbench.md>)：链接弹窗伸缩、唯一下载勾选、单项和批量解析的 Cookie 选择。
 - [Issue #1 工作台交互](<verification/workspace/issue-1-task-interactions.md>)：链接弹窗、批量与单项解析、逐任务格式、底栏及选中样式。
 - [GUI 工作区与日志窗口](<verification/workspace/README.md>)：G1-04/05/06：当前项目、待执行列表、折叠区、固定操作和独立日志。
 - [日志、选流与处理诊断](<verification/diagnostics/README.md>)：L1-2、R15/R17/R18：脱敏、等待、格式排序与处理提示。

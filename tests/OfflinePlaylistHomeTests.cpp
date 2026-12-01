@@ -41,6 +41,10 @@
 #include <iostream>
 #include <QDesktopServices>
 #include <QUrl>
+#ifdef Q_OS_WIN
+#include <windows.h>
+#include <wincrypt.h>
+#endif
 
 // Capture file URLs instead of starting Explorer in the offscreen test.
 class FolderReceiver final : public QObject
@@ -232,6 +236,26 @@ int main(int argc, char* argv[])
             setLinkInputVisible(window, true) && linkDialog->isModal() && input->isVisible(),
             "Add Links opens a separate modal with a visible editor")) return 1;
         if (!check(boundsIn(content, views) == before, "opening the modal does not reflow the workbench")) return 1;
+        auto* addPending = linkDialog->findChild<QPushButton*>(QStringLiteral("primaryButton"));
+        const int originalHeight = linkDialog->height();
+        const int editorHeight = input->height();
+        const int buttonGap = clearLinks->mapTo(linkDialog, QPoint{}).y() -
+            input->mapTo(linkDialog, QPoint{}).y() - editorHeight;
+        const auto linkButtons = linkDialog->findChildren<QPushButton*>();
+        if (!check(originalHeight == 560 && editorHeight > 280 &&
+            addPending && std::none_of(linkButtons.cbegin(), linkButtons.cend(), [](const QPushButton* button) {
+                    return button->text() == QStringLiteral("解析视频") ||
+                        button->text().contains(QStringLiteral("Cookie 解析"));
+                }), "link dialog opens taller without either parse action")) return 1;
+        for (int delta : {120, -100, 0})
+        {
+            linkDialog->resize(linkDialog->width(), originalHeight + delta);
+            QApplication::processEvents();
+            const int gap = clearLinks->mapTo(linkDialog, QPoint{}).y() -
+                input->mapTo(linkDialog, QPoint{}).y() - input->height();
+            if (!check(input->height() == editorHeight + delta && gap == buttonGap,
+                "only the editor absorbs dialog height changes")) return 1;
+        }
         input->setPlainText(QStringLiteral("https://example.invalid/draft"));
         if (!capture("workbench-link-dialog.png", {}, linkDialog)) return 1;
         clearLinks->click();
@@ -357,7 +381,7 @@ int main(int argc, char* argv[])
         formatToggle->click();
         QApplication::processEvents();
         const auto* selectBest = buttonWithText.operator()<QPushButton>(QStringLiteral("自动选择最佳格式"));
-        const auto* addExact = buttonWithText.operator()<QPushButton>(QStringLiteral("添加当前精确格式"));
+        const auto* addExact = buttonWithText.operator()<QPushButton>(QStringLiteral("应用所选格式到任务"));
         const auto* horizontal = formatsTable->horizontalScrollBar();
         if (!check(selectBest && addExact && selectBest->isVisible() && addExact->isVisible() && formatsTable->isVisible() &&
             formatSummary->mapTo(content, QPoint{}).y() < selectBest->mapTo(content, QPoint{}).y() &&
@@ -711,7 +735,7 @@ int main(int argc, char* argv[])
         auto* input = dynamic_cast<UrlInputEdit*>(window.findChild<QPlainTextEdit*>("urlInputEdit"));
         auto* pending = pendingPanel(window);
         if (!check(setLinkInputVisible(window, true) && openTrial && openTrial->isVisible() && openTrial->isEnabled() &&
-            input && input->isVisible() && input->isEnabled() && input->inspectRequested && pending &&
+            input && input->isVisible() && input->isEnabled() && pending &&
             views->widget(0)->isAncestorOf(pending), "regular workbench controls remain wired to the pending view")) return 1;
         const QString url = regularPublic ? "https://playlist.example.test/fixture" : "https://example.invalid/regular-pending";
         input->setPlainText(url);
@@ -855,6 +879,24 @@ int main(int argc, char* argv[])
                 });
                 batchMenu->showMenu();
             };
+            const auto chooseParse = [&](const char* button, bool cookieAvailable, const auto& action) {
+                bool sawChoice = false;
+                QTimer answer;
+                QObject::connect(&answer, &QTimer::timeout, &window, [&] {
+                    auto* dialog = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+                    if (!dialog || dialog->objectName() != QStringLiteral("pendingInspectionLogin")) return;
+                    auto* anonymous = dialog->findChild<QPushButton*>("pendingInspectionAnonymous");
+                    auto* imported = dialog->findChild<QPushButton*>("pendingInspectionImported");
+                    sawChoice = anonymous && anonymous->isEnabled() && imported && imported->isEnabled() == cookieAvailable;
+                    answer.stop();
+                    auto* selected = button ? dialog->findChild<QPushButton*>(button) : dialog->button(QMessageBox::Cancel);
+                    if (selected && selected->isEnabled()) selected->click();
+                    else dialog->reject();
+                });
+                answer.start(10);
+                action();
+                return sawChoice;
+            };
             {
                 pending->clear();
                 const QStringList tasks{"https://example.invalid/issue1-slow", "https://example.invalid/issue1-first",
@@ -878,7 +920,7 @@ int main(int argc, char* argv[])
                     "pending highlight preserves checkbox geometry in the first column")) return 1;
                 auto* tableViewport = pending->table->viewport();
                 const QPoint center = checkBoxCell.center();
-                const auto clickCheckbox = [&] {
+                const auto clickCell = [&](const QPoint& center) {
                     QMouseEvent click(QEvent::MouseButtonPress, center, tableViewport->mapToGlobal(center),
                         Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
                     QApplication::sendEvent(tableViewport, &click);
@@ -886,37 +928,52 @@ int main(int argc, char* argv[])
                         Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
                     QApplication::sendEvent(tableViewport, &release);
                 };
-                clickCheckbox();
+                clickCell(center);
                 if (!check(pending->table->item(0, 2)->checkState() == Qt::Unchecked,
                     "the centered indicator toggles the checkbox via mouse input")) return 1;
-                clickCheckbox();
+                clickCell(center);
+                for (int column : {0, 1})
+                {
+                    const auto* item = pending->table->item(1, column);
+                    const auto rect = pending->table->visualItemRect(item);
+                    clickCell(QPoint(rect.left() + 7, rect.center().y()));
+                    if (!check(!item->flags().testFlag(Qt::ItemIsUserCheckable) &&
+                        !item->data(Qt::CheckStateRole).isValid() && pending->selectedRow() == 1 &&
+                        pending->table->item(1, 2)->checkState() == Qt::Checked,
+                        "text cells select the row without check indicators or check changes")) return 1;
+                }
+                pending->table->selectRow(0);
                 const auto* menu = batchMenu->menu();
                 QAction* parse = nullptr;
                 for (auto* action : menu->actions())
                     if (action->text() == QStringLiteral("解析所选视频")) parse = action;
                 if (!check(parse, "batch menu has parse action")) return 1;
-                triggerBatchMenuAction(parse);
+                if (!check(chooseParse(nullptr, false, [&] { pending->precheckButton->click(); }) &&
+                    pending->inspection(0)->state == PendingBatchPanel::ParseState::Unparsed,
+                    "cancel and unavailable Cookie leave pending rows untouched")) return 1;
+                if (!check(chooseParse("pendingInspectionAnonymous", false, [&] { triggerBatchMenuAction(parse); }),
+                    "batch action offers anonymous parsing")) return 1;
                 using State = PendingBatchPanel::ParseState;
-                if (!check(pending->inspection(0)->state == State::Parsing && pending->cancelCheckButton->isEnabled(),
+                if (!check(pending->inspection(0)->state == State::Parsing && pending->cancelCheckButton->isEnabled() && !openTrial->isEnabled(),
                     "checked parsing starts in table order")) return 1;
                 pending->table->selectRow(1);
                 if (!check(!pending->cancelCheckButton->isEnabled(), "stop is scoped to the active row")) return 1;
                 pending->table->selectRow(0);
                 pending->cancelCheckButton->click();
-                const auto awaitParse = [&](int row, State state) {
+                const auto awaitParse = [&](int row, State state, bool idle = true) {
                     QEventLoop loop;
                     QTimer poll;
                     QObject::connect(&poll, &QTimer::timeout, &loop, [&] {
-                        if (pending->inspection(row)->state == state && pending->precheckButton->isEnabled()) loop.quit();
+                        if (pending->inspection(row)->state == state && (!idle || pending->precheckButton->isEnabled())) loop.quit();
                     });
                     QTimer::singleShot(4000, &loop, &QEventLoop::quit);
                     poll.start(10);
                     loop.exec();
-                    return pending->inspection(row)->state == state && pending->precheckButton->isEnabled();
+                    return pending->inspection(row)->state == state && (!idle || pending->precheckButton->isEnabled());
                 };
                 if (!check(awaitParse(3, State::Failed) && pending->inspection(0)->state == State::Stopped &&
                     pending->inspection(1)->state == State::Parsed && pending->inspection(2)->state == State::Parsed &&
-                    pending->inspection(4)->state == State::Unparsed && executionTable->model()->rowCount() == 0,
+                    pending->inspection(4)->state == State::Unparsed && executionTable->model()->rowCount() == 0 && openTrial->isEnabled(),
                     "batch parse continues after a stopped item and leaves unchecked links and execution untouched")) return 1;
                 auto* formatTable = window.findChild<QTableWidget*>("formatsTable");
                 const auto matchesFormat = [&](const QString& id) {
@@ -931,7 +988,7 @@ int main(int argc, char* argv[])
                 if (!check(formatTable->rowCount() == 0 && !pending->formatButton->isEnabled(),
                     "unparsed selection cannot use previous formats")) return 1;
                 pending->table->selectRow(1);
-                pending->precheckButton->click();
+                if (!chooseParse("pendingInspectionAnonymous", false, [&] { pending->precheckButton->click(); })) return 1;
                 if (!check(awaitParse(1, State::Parsed) && matchesFormat("first"), "detail parse refreshes only the selected task")) return 1;
                 auto* allowPlaylist = window.findChild<QCheckBox*>("workbenchPlaylistCheck");
                 if (!check(allowPlaylist && allowPlaylist->isChecked(), "ordinary playlist rule remains on")) return 1;
@@ -940,6 +997,59 @@ int main(int argc, char* argv[])
                 if (!check(pending->urls() == tasks && pending->exactFormatId(1) == "first" &&
                     pending->exactFormatId(2).isEmpty() && allowPlaylist->isChecked(),
                     "applying a single-video format updates the task without changing the general playlist rule")) return 1;
+#ifdef Q_OS_WIN
+                // Legacy DPAPI format is accepted by production. The fixture uses no real account or network.
+                QByteArray plain("issue3-fictional-jar");
+                DATA_BLOB payload{static_cast<DWORD>(plain.size()), reinterpret_cast<BYTE*>(plain.data())};
+                DATA_BLOB encrypted{};
+                if (!CryptProtectData(&payload, L"Offline fixture", nullptr, nullptr, nullptr,
+                    CRYPTPROTECT_UI_FORBIDDEN, &encrypted)) return 1;
+                const QByteArray ciphertext(reinterpret_cast<const char*>(encrypted.pbData), encrypted.cbData);
+                LocalFree(encrypted.pbData);
+                QFile fixtureCookie(QSettings().value("cookies/dataFile").toString());
+                if (!fixtureCookie.open(QIODevice::WriteOnly | QIODevice::NewOnly) ||
+                    fixtureCookie.write(ciphertext) != ciphertext.size()) return 1;
+                fixtureCookie.close();
+
+                pending->clear();
+                if (!pending->append({"https://example.invalid/issue3-first", "http://example.invalid/issue3-http",
+                    "https://example.invalid/issue3-second", "https://example.invalid/issue3-slow"})) return 1;
+                pending->table->selectRow(0);
+                if (!check(chooseParse("pendingInspectionImported", true, [&] { pending->precheckButton->click(); }) &&
+                    awaitParse(0, State::Parsed) && pending->inspection(0)->cookieRevision.has_value() &&
+                    matchesFormat("cookie-first") && !QSettings().contains("cookies/tempDir"),
+                    "single login parse uses a temporary Cookie and records its provenance")) return 1;
+                for (auto* button : scroll->findChildren<QPushButton*>())
+                    if (button->text() == QStringLiteral("应用所选格式到任务")) button->click();
+                const auto requestStart = pending->requestStart;
+                bool exactKeepsLogin = false;
+                pending->requestStart = [&](const QList<PendingDownloadItem>& items) {
+                    if (items.isEmpty() || !items.first().exactRequest) return false;
+                    const auto exact = std::get<DownloadRequests::ExactSelection>(items.first().exactRequest->selection());
+                    exactKeepsLogin = exact.formatId == "cookie-first" &&
+                        exact.importedCookieRevision == pending->inspection(0)->cookieRevision;
+                    return false;
+                };
+                pending->startButton->click();
+                pending->requestStart = requestStart;
+                if (!check(exactKeepsLogin, "exact format snapshot carries the selected row's Cookie revision")) return 1;
+                if (!check(chooseParse("pendingInspectionImported", true, [&] { triggerBatchMenuAction(parse); }) &&
+                    awaitParse(3, State::Parsing, false) &&
+                    pending->inspection(1)->state == State::Failed && pending->inspection(2)->state == State::Parsed &&
+                    pending->inspection(2)->cookieRevision.has_value() && pending->inspection(3)->state == State::Parsing,
+                    "Cookie batch visits HTTPS rows and rejects HTTP without downgrade")) return 1;
+                pending->table->selectRow(3);
+                const auto activeTemp = QSettings().value("cookies/tempDir").toString();
+                if (!check(!activeTemp.isEmpty() && QDir(activeTemp).exists(), "Cookie survives until active child stops")) return 1;
+                pending->cancelCheckButton->click();
+                if (!check(awaitParse(3, State::Stopped) && !QDir(activeTemp).exists() &&
+                    !QSettings().contains("cookies/tempDir"), "stop removes the temporary Cookie")) return 1;
+                pending->table->selectRow(0);
+                if (!check(chooseParse("pendingInspectionAnonymous", true, [&] { pending->precheckButton->click(); }) &&
+                    awaitParse(0, State::Parsed) && !pending->inspection(0)->cookieRevision &&
+                    matchesFormat("anonymous-first") && fixtureCookie.remove(),
+                    "anonymous choice ignores the saved Cookie and replaces only the selected row result")) return 1;
+#endif
                 pending->clear();
                 if (!check(pending->append({url, secondUrl, thirdUrl}), "restore ordinary staging fixture")) return 1;
                 pending->table->item(2, 2)->setCheckState(Qt::Unchecked);
@@ -985,56 +1095,6 @@ int main(int argc, char* argv[])
             QDesktopServices::unsetUrlHandler("file");
             if (!check(receiver.last.isLocalFile() && receiver.last.toLocalFile() == QDir(output->path()).filePath("legacy"),
                 "home sends its displayed ordinary output to the file manager")) return 1;
-            auto* parser = window.findChild<YtDlpEngine*>();
-            QPushButton* login = nullptr;
-            for (auto* button : window.findChildren<QPushButton*>())
-                if (button->text() == QStringLiteral("使用已导入 Cookie 解析…")) login = button;
-            if (!parser || !login || !login->isEnabled()) return 1;
-            bool refused = false;
-            bool started = false;
-            QTimer respond;
-            const auto connection = QObject::connect(parser, &YtDlpEngine::inspectionStarted, &respond, [&] { started = true; });
-            QObject::connect(&respond, &QTimer::timeout, &window, [&] {
-                auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
-                if (!box) return;
-                if (box->windowTitle() == QStringLiteral("仅本次使用已导入 Cookie"))
-                {
-                    for (auto* button : box->buttons())
-                        if (button->text() == QStringLiteral("使用 Cookie 解析")) { button->click(); break; }
-                }
-                else
-                {
-                    refused = box->text().contains(QStringLiteral("没有可用的已导入 Cookie"));
-                    box->accept();
-                }
-            });
-            if (!setLinkInputVisible(window, true)) return 1;
-            respond.start(10);
-            login->click();
-            respond.stop();
-            if (!setLinkInputVisible(window, false)) return 1;
-            QObject::disconnect(connection);
-            if (!check(refused && !started && openTrial->isEnabled(), "missing imported Cookie does not start a process or block public candidate entry")) return 1;
-        }
-        if (regularPublic)
-        {
-            auto* parser = window.findChild<YtDlpEngine*>();
-            if (!parser) return 1;
-            bool busyDisabled = false;
-            QObject::connect(parser, &YtDlpEngine::inspectionStarted, &window, [&] { busyDisabled = !openTrial->isEnabled(); });
-            QTimer dismiss;
-            QObject::connect(&dismiss, &QTimer::timeout, &window, [] {
-                if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) box->accept();
-            });
-            dismiss.start(15);
-            parser->inspect(url);
-            if (!check(busyDisabled, "real inspection-start signal disables candidate entry")) return 1;
-            QEventLoop drain;
-            QTimer::singleShot(4000, &drain, &QEventLoop::quit);
-            QObject::connect(parser, &YtDlpEngine::inspectionFailed, &drain, &QEventLoop::quit);
-            if (parser->isRunning()) drain.exec();
-            // Close the existing parse-failure message box via the event loop.
-            if (!check(!parser->isRunning() && openTrial->isEnabled(), "inspection terminal restores entry")) return 1;
         }
         bool completed = false;
         QTimer::singleShot(0, &window, [&] {
@@ -1471,7 +1531,7 @@ int main(int argc, char* argv[])
     if (!check(pages && navigation && panel && pages->currentWidget() == scroll->parentWidget() &&
             panel->isVisible() && !panel->isWindow(), "preview is embedded in the actual home page")) return 1;
     auto* input = static_cast<UrlInputEdit*>(window.findChild<QPlainTextEdit*>("urlInputEdit"));
-    if (!check(input && !input->isEnabled() && !input->inspectRequested,
+    if (!check(input && !input->isEnabled(),
             "ordinary input is inert and has no inspection shortcut")) return 1;
     if (!check(pages->count() == 2 && navigation->count() == 4 && !(navigation->item(3)->flags() & Qt::ItemIsEnabled) &&
             !scroll->findChild<QPushButton*>("workbenchAddLinks")->isVisible() &&

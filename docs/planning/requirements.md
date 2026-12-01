@@ -6,6 +6,8 @@
 
 [Issue #1](https://github.com/zanesu154-rgb/Media-Extract/issues/1) 归入 R02 工作台与 R20 的待执行解析。新增按勾选项串行解析、按高亮项查看及应用格式，并保留单项停止。该入口由用户发起，待执行解析结果仅保存在本次会话。参见[对应验收](<../verification/workspace/issue-1-task-interactions.md>)。
 
+[Issue #3](https://github.com/zanesu154-rgb/Media-Extract/issues/3) 补充 R02 和 R20。链接弹窗输入框随高度伸缩，下载勾选仅首列有效。单项和批量解析均提供匿名及已导入 Cookie 选项。AcFun 下载问题由用户另行跟进。
+
 ## 5. 需求归并账
 
 状态使用“规划／已实现待验证／指定场景通过／已知问题／暂缓”；“已收到”不等于“已批准实现”。

@@ -18,9 +18,11 @@ public:
     using Completion = std::function<void(QUuid, Outcome)>;
     using MetadataCompletion = std::function<void(QUuid, Outcome, const VideoInfo&)>;
 
-    explicit SingleInspectionCheck(const QString& executable, QObject* parent = nullptr)
+    explicit SingleInspectionCheck(const QString& executable, QObject* parent = nullptr,
+        std::function<void(const QString&)> diagnostic = {})
         : QObject(parent), m_engine(nullptr, executable)
     {
+        if (diagnostic) connect(&m_engine, &YtDlpEngine::diagnosticMessage, this, std::move(diagnostic));
         m_timer.setSingleShot(true);
         connect(&m_timer, &QTimer::timeout, this, [this] {
             if (!m_stopOutcome) m_stopOutcome = Outcome::TimedOut;

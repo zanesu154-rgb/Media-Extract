@@ -134,32 +134,10 @@ private:
 
     void initializeEngine();
 
-    void startVideoInspection(bool useImportedCookie = false);
-    void finishInspectionCookie();
-    bool m_inspectionOwnsCookie = false;
     quint64 m_importedCookieRevision = 0;
     std::optional<quint64> m_inspectionCookieRevision;
+    QString m_inspectionInputUrl;
     bool matchesCurrentExactCookie(const DownloadRequests::DownloadRequest& request) const;
-    QPushButton* m_parseWithCookieButton = nullptr;
-    QString m_inspectionInputUrl; // Frozen at inspection start; never derived from later edits.
-
-    void handleInspectionStarted();
-
-    void handleInspectionFinished(
-        const VideoInfo& info
-    );
-
-    void handleInspectionFailed(
-        const QString& error
-    );
-
-    void handleDiagnosticMessage(
-        const QString& message
-    );
-
-    // ========================================================
-    // 视频信息展示
-    // ========================================================
 
     void displayVideoInfo(
         const VideoInfo& info
@@ -336,7 +314,6 @@ private:
 
     class UrlInputEdit* m_urlInput = nullptr;
 
-    QPushButton* m_parseButton = nullptr;
 
     // ========================================================
     // 视频基本信息
@@ -485,6 +462,7 @@ private:
     QUuid m_pendingCheckId;
     bool inspectionBusy() const;
     QList<int> m_pendingParseRows;
+    std::optional<quint64> m_pendingParseCookieRevision;
     int m_activePendingParse = -1;
     int m_displayedPendingParse = -1;
     VideoInfo m_videoInfo;
