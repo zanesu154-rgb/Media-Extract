@@ -28,6 +28,7 @@
 #include <QMainWindow>
 #include <QString>
 #include <QUuid>
+#include "core/YtDlpEngine.h"
 #include "src/application/BatchDispatchGate.h"
 #include "src/application/BatchDownloadQueue.h"
 #include "src/application/RecentBatchResult.h"
@@ -52,7 +53,6 @@ class QComboBox;
 class QCheckBox;
 class QSpinBox;
 class QTableWidget;
-class QProgressBar;
 class RuntimeLogWindow;
 
 namespace DownloadRequests { class DownloadRequest; }
@@ -60,7 +60,6 @@ namespace YtDlpAdapter { class SingleInspectionCheck; }
 class YtDlpEngine;
 class YtDlpDownloadEngine;
 
-struct VideoInfo;
 struct DownloadProgress;
 struct DownloadOptions;
 
@@ -198,8 +197,7 @@ private:
     DownloadOptions readCommonDownloadOptions() const;
 
     // 点击“开始下载”
-    void startSelectedDownload();
-    bool prepareSelectedOptions(DownloadOptions& options, bool allowManualUnknown = false);
+    bool prepareSelectedOptions(DownloadOptions& options);
     void addSelectedToPending();
     QPushButton* m_addExactButton = nullptr;
 
@@ -479,7 +477,6 @@ private:
     // ========================================================
 
     // 开始下载
-    QPushButton* m_downloadButton = nullptr;
 
     // 批量下载
     QPushButton* m_batchButton = nullptr;
@@ -487,13 +484,18 @@ private:
     YtDlpAdapter::SingleInspectionCheck* m_pendingCheck = nullptr;
     QUuid m_pendingCheckId;
     bool inspectionBusy() const;
-    void startPendingCheck(int row, const QString& url);
+    QList<int> m_pendingParseRows;
+    int m_activePendingParse = -1;
+    int m_displayedPendingParse = -1;
+    VideoInfo m_videoInfo;
+    void startPendingParsing(QList<int> rows);
+    void parseNextPending();
+    void showPendingFormats(int row);
 
     // 取消下载
     QPushButton* m_cancelDownloadButton = nullptr;
 
     // 当前下载进度
-    QProgressBar* m_downloadProgressBar = nullptr;
 
     // 下载状态
     QLabel* m_downloadStatusLabel = nullptr;

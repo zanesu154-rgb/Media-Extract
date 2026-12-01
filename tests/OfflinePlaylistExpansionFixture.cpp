@@ -14,6 +14,24 @@ int main(int argc, char** argv)
 {
     const QCoreApplication app(argc, argv);
     const auto args = app.arguments();
+    const auto task = QRegularExpression(R"(\Ahttps://example\.invalid/issue1-(slow|first|second|failure|unchecked)\z)").match(args.last());
+    if (task.hasMatch())
+    {
+        if (!args.contains("--dump-single-json") || !args.contains("--skip-download") ||
+            !args.contains("--no-playlist") || args.contains("--cookies") || args.contains("--cookies-from-browser")) return 2;
+        const auto id = task.captured(1);
+        if (id == "failure" || id == "unchecked") return 3;
+        if (id == "slow")
+        {
+            QTimer::singleShot(10000, &app, &QCoreApplication::quit);
+            return app.exec();
+        }
+        const QJsonObject format{{"format_id", id}, {"height", 480}, {"vcodec", "avc1"},
+            {"acodec", "none"}, {"ext", "mp4"}};
+        const QJsonObject video{{"title", id}, {"id", id}, {"extractor_key", "Fixture"}, {"formats", QJsonArray{format}}};
+        std::puts(QJsonDocument(video).toJson(QJsonDocument::Compact).constData());
+        return 0;
+    }
     if (args.last() == "https://example.invalid/r07-anonymous" || args.last() == "https://example.invalid/g4-archive-repeat")
     {
         if (!args.contains("--ignore-config") || !args.contains("--dump-single-json") ||
