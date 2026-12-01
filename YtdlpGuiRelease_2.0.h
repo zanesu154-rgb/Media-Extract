@@ -157,6 +157,7 @@ private:
 
     // Translate controls to value-only policy input; policy never reads widgets.
     int recommendedFormatIndex() const;
+    bool isRecommendedAcFunHls(const QString& formatId) const;
 
     void handleFormatSelectionChanged();
 

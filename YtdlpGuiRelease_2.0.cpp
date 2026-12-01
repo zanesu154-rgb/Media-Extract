@@ -2161,9 +2161,20 @@ int YtdlpGuiRelease_2_0::recommendedFormatIndex() const
     if (criteria.mode == ModeStartupDefault::videoAndAudio)
     {
         const auto plans = currentVideoAudioPlans(m_videoInfo, m_containerBox);
-        return FormatSelectionPolicy::recommendedIndex(m_videoInfo.formats, criteria, &plans);
+        return FormatSelectionPolicy::recommendVideoAudio(m_videoInfo, criteria, plans).index;
     }
     return FormatSelectionPolicy::recommendedIndex(m_videoInfo.formats, criteria);
+}
+
+bool YtdlpGuiRelease_2_0::isRecommendedAcFunHls(const QString& formatId) const
+{
+    if (m_videoInfo.extractorKey != QStringLiteral("AcFunVideo") ||
+        ModeStartupDefault::currentCode(m_modeBox) != ModeStartupDefault::videoAndAudio) return false;
+    const auto recommendation = FormatSelectionPolicy::recommendVideoAudio(m_videoInfo,
+        {ModeStartupDefault::videoAndAudio, m_qualityBox->currentData().toInt(),
+            m_fpsBox->currentData().toDouble(), false, m_videoInfo.extractor},
+        currentVideoAudioPlans(m_videoInfo, m_containerBox));
+    return recommendation.acFunNativeHls && m_videoInfo.formats.at(recommendation.index).formatId == formatId;
 }
 
 void YtdlpGuiRelease_2_0::selectBestFormat()
@@ -2303,7 +2314,9 @@ void YtdlpGuiRelease_2_0::updateSelectedFormatInfo()
     {
         const auto plans = currentVideoAudioPlans(m_videoInfo, m_containerBox);
         const auto plan = plans.constFind(f->formatId);
-        if (plan == plans.constEnd() && m_manualFormatSelection &&
+        if (plan == plans.constEnd() && isRecommendedAcFunHls(f->formatId))
+            text += QStringLiteral("\nAcFun 原始 HLS 格式，音轨待确认。按此 ID 下载。");
+        else if (plan == plans.constEnd() && m_manualFormatSelection &&
             FormatSelectionPolicy::canTryUnknownVideoAudio(m_videoInfo.formats, *f))
             text += QStringLiteral("\n音轨未确认。确认后可将原 Format ID 保存到待执行任务。");
         else if (plan == plans.constEnd())
@@ -3241,6 +3254,8 @@ void YtdlpGuiRelease_2_0::startBatchVideoAudioSelection(DownloadOptions options,
                 streamSummary = stream != info.formats.cend() && FormatSelectionPolicy::streamKind(*stream) == FormatSelectionPolicy::StreamKind::Muxed
                     ? QStringLiteral("合一流，保留原音轨") : QStringLiteral("纯视频流，不配音轨");
             }
+            else if (selected->streamEvidence == VideoAudioSelector::StreamEvidence::AcFunNativeHls)
+                streamSummary = QStringLiteral("AcFun 原始 HLS 格式，音轨待确认");
             else streamSummary = selected->audioFormatId.isEmpty() ? QStringLiteral("自带音轨")
                 : QStringLiteral("独立音轨 ID %1").arg(selected->audioFormatId);
             if (options.mode == DownloadMode::AudioOnly)
@@ -3541,6 +3556,13 @@ bool YtdlpGuiRelease_2_0::prepareSelectedOptions(DownloadOptions& options)
     const auto plans = options.mode == DownloadMode::VideoAndAudio
         ? currentVideoAudioPlans(m_videoInfo, m_containerBox) : FormatSelectionPolicy::VideoAudioPlans{};
     auto prepared = YtDlpAdapter::prepareExactFormat(options.mode, *selected, {}, &plans);
+    if (prepared.status == YtDlpAdapter::ExactPreparationStatus::NoVideoAudioPlan &&
+        isRecommendedAcFunHls(selected->formatId))
+    {
+        prepared = {YtDlpAdapter::ExactPreparationStatus::Ready, selected->formatId, {},
+            VideoAudioSelector::StreamEvidence::AcFunNativeHls};
+        options.mergeAudioVideo = false;
+    }
     if (prepared.status == YtDlpAdapter::ExactPreparationStatus::NoVideoAudioPlan && m_manualFormatSelection &&
         YtDlpAdapter::prepareUnknownVideoAudioAttempt(m_videoInfo.formats, *selected, false).status ==
             YtDlpAdapter::ExactPreparationStatus::UnknownConsentNeeded)
@@ -4164,6 +4186,7 @@ void YtdlpGuiRelease_2_0::updateDownloadControls()
     {
         const auto* selected = m_manualFormatSelection ? formatById(m_videoInfo, m_selectedFormatId) : nullptr;
         hasSelection = currentVideoAudioPlans(m_videoInfo, m_containerBox).contains(m_selectedFormatId) ||
+            isRecommendedAcFunHls(m_selectedFormatId) ||
             (selected && FormatSelectionPolicy::canTryUnknownVideoAudio(m_videoInfo.formats, *selected));
     }
 

@@ -6,6 +6,7 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QRegularExpression>
 #include <QStringList>
 #include <QTimer>
 #include <chrono>
@@ -256,6 +257,26 @@ int main(int argc, char** argv)
     const int p = args.indexOf("-P");
     // Fail closed unless explicitly passed one of our test-only URLs and a permitted directory.
     const QString url = args.constLast();
+    const auto issue5 = QRegularExpression(R"(\Ahttps://example\.invalid/issue5-(acfun-single|acfun-mixed|known)\z)").match(url);
+    if (issue5.hasMatch())
+    {
+        const QString id = issue5.captured(1);
+        const QString format = id == QStringLiteral("known") ? QStringLiteral("known-av") : QStringLiteral("4");
+        const int selector = args.indexOf("-f");
+        if (p < 0 || selector < 0 || args.value(selector + 1) != format ||
+            !args.contains("--no-playlist") || !args.contains("--ignore-config") ||
+            args.contains("--merge-output-format") || args.contains("--cookies") || args.contains("--cookies-from-browser")) return 89;
+        const QDir output(args.value(p + 1));
+        const QFileInfo directory(output.absolutePath());
+        if (directory.fileName() != "legacy" || !directory.isDir() || directory.isSymLink() || directory.isJunction() ||
+            !directory.dir().exists("regular-fixture.permission")) return 91;
+        const auto path = output.filePath(QStringLiteral("issue5-%1.mp4").arg(id));
+        QFile file(path);
+        if (!file.open(QIODevice::WriteOnly | QIODevice::NewOnly) || file.write(format.toLatin1()) != format.size()) return 99;
+        file.close();
+        std::cout << "MD_OUTPUT:" << path.toUtf8().constData() << std::endl;
+        return 0;
+    }
     if (url == "https://example.invalid/r07-anonymous" || url == "https://example.invalid/g4-archive-repeat")
     {
         if (p < 0 || !args.contains("--ignore-config") || !args.contains("--no-playlist") ||

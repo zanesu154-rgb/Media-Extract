@@ -167,8 +167,8 @@ namespace
         info.id = metadata.value(QStringLiteral("id")).toString();
         if (info.id.isEmpty() || info.id.size() > 512) return std::nullopt;
         info.extractor = metadata.value(QStringLiteral("extractor")).toString().left(256);
-        if (info.extractor.isEmpty())
-            info.extractor = metadata.value(QStringLiteral("extractor_key")).toString().left(256);
+        info.extractorKey = metadata.value(QStringLiteral("extractor_key")).toString().left(256);
+        if (info.extractor.isEmpty()) info.extractor = info.extractorKey;
         const QJsonArray formats = fields.at(3).toArray();
         if (formats.isEmpty() || formats.size() > 4096) return std::nullopt;
         info.formats.reserve(formats.size());

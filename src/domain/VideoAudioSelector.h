@@ -10,7 +10,8 @@ namespace VideoAudioSelector
         Unspecified,       // Compatibility for callers without parsed metadata.
         Muxed,             // Both video and audio are positively identified.
         VideoOnly,         // Video identified and audio explicitly absent.
-        UnknownConfirmed   // Missing metadata; user accepted exact-ID download.
+        UnknownConfirmed,  // Missing metadata; user accepted exact-ID download.
+        AcFunNativeHls     // Native rendition selected by the AcFun compatibility rule. Audio is unverified.
     };
 
     // Only the video+audio / no explicit expression branch. No shell execution.
@@ -20,7 +21,8 @@ namespace VideoAudioSelector
         if (formatId.isEmpty())
             return QStringLiteral("bestvideo*+bestaudio/best");
         if (evidence == StreamEvidence::Muxed ||
-            evidence == StreamEvidence::UnknownConfirmed)
+            evidence == StreamEvidence::UnknownConfirmed ||
+            evidence == StreamEvidence::AcFunNativeHls)
             return formatId;
         if (evidence == StreamEvidence::VideoOnly)
         {

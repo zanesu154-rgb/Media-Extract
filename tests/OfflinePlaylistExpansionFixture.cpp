@@ -14,6 +14,29 @@ int main(int argc, char** argv)
 {
     const QCoreApplication app(argc, argv);
     const auto args = app.arguments();
+    const auto issue5 = QRegularExpression(R"(\Ahttps://example\.invalid/issue5-(acfun-single|acfun-mixed|known)\z)").match(args.last());
+    if (issue5.hasMatch())
+    {
+        if (!args.contains("--ignore-config") || !args.contains("--dump-single-json") ||
+            !args.contains("--skip-download") || !args.contains("--no-playlist") ||
+            args.contains("--cookies") || args.contains("--cookies-from-browser")) return 2;
+        const QString id = issue5.captured(1);
+        const bool known = id == QStringLiteral("known");
+        const QJsonArray formats = known
+            ? QJsonArray{QJsonObject{{"format_id", "known-av"}, {"ext", "mp4"}, {"width", 1280},
+                {"height", 720}, {"vcodec", "avc1"}, {"acodec", "mp4a"}}}
+            : QJsonArray{
+                QJsonObject{{"format_id", "2"}, {"protocol", "m3u8_native"}, {"ext", "mp4"},
+                    {"width", 720}, {"height", 1280}, {"fps", 30}, {"tbr", 2000}},
+                QJsonObject{{"format_id", "3"}, {"protocol", "m3u8_native"}, {"ext", "mp4"},
+                    {"width", 1080}, {"height", 1920}, {"fps", 30}, {"tbr", 3230}},
+                QJsonObject{{"format_id", "4"}, {"protocol", "m3u8_native"}, {"ext", "mp4"},
+                    {"width", 1080}, {"height", 1920}, {"fps", 30}, {"tbr", 5710}}};
+        const QJsonObject video{{"title", id}, {"id", id}, {"extractor_key", known ? "Fixture" : "AcFunVideo"},
+            {"formats", formats}};
+        std::puts(QJsonDocument(video).toJson(QJsonDocument::Compact).constData());
+        return 0;
+    }
     const auto loginTask = QRegularExpression(R"(\Ahttps://example\.invalid/issue3-(first|second|slow)\z)").match(args.last());
     if (loginTask.hasMatch())
     {

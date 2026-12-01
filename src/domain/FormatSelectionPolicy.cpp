@@ -377,6 +377,33 @@ namespace FormatSelectionPolicy
         return plans;
     }
 
+    VideoAudioRecommendation recommendVideoAudio(const VideoInfo& info, const Criteria& criteria,
+        const VideoAudioPlans& plans)
+    {
+        const int verified = recommendedIndex(info.formats, criteria, &plans);
+        if (verified >= 0) return {verified};
+        if (criteria.mode != 0 || info.extractorKey != QStringLiteral("AcFunVideo") || info.isLive ||
+            (!info.liveStatus.isEmpty() && info.liveStatus != QStringLiteral("not_live"))) return {};
+
+        QHash<QString, int> counts;
+        for (const auto& f : info.formats) ++counts[f.formatId.trimmed()];
+        int best = -1;
+        for (int i = 0; i < info.formats.size(); ++i)
+        {
+            const auto& f = info.formats.at(i);
+            // AcFun can expose a single native HLS rendition with dimensions but no codec tags.
+            // Do not infer a muxed stream or accept an explicitly absent track.
+            if (f.protocol != QStringLiteral("m3u8_native") || f.extension != QStringLiteral("mp4") ||
+                f.width <= 0 || f.height <= 0 || !f.videoCodec.trimmed().isEmpty() ||
+                !f.audioCodec.trimmed().isEmpty() || streamKind(f) != StreamKind::Unknown ||
+                !isLiteralFormatId(f.formatId) || counts.value(f.formatId) != 1 ||
+                !isVisible(f, criteria) || (criteria.targetFps > 0 && fpsCategory(f.fps) != criteria.targetFps))
+                continue;
+            if (best < 0 || betterVideo(f, info.formats.at(best), 1, nullptr)) best = i;
+        }
+        return {best, best >= 0};
+    }
+
     int recommendedIndex(const QVector<VideoFormat>& formats, const Criteria& criteria, const VideoAudioPlans* plans)
     {
         if (criteria.mode == 2)
