@@ -14,7 +14,7 @@
 cmake --preset x64-debug -DBUILD_TESTING=ON
 cmake --build out/build/x64-debug
 ctest --test-dir out/build/x64-debug -N
-ctest --test-dir out/build/x64-debug --output-on-failure
+ctest --test-dir out/build/x64-debug --output-on-failure --no-tests=error --parallel 1
 ```
 
 逐条执行，前一条失败就停；`-N` 只列出测试，不算执行通过。预设配置和构建写入 `out/build/x64-debug`，CTest 执行构建出的测试，可能写 Debug 测试日志及受控临时文件；无需管理员。已有正确配置可直接增量构建。先检查失败目标、退出码和脱敏诊断；如果怀疑旧对象/头依赖造成 ABI 混用，先核对主窗及相关目标是否重编，再决定只在 Debug 做额外重建，不默认清空输出。
@@ -25,7 +25,7 @@ ctest --test-dir out/build/x64-debug --output-on-failure
 ctest --test-dir out/build/x64-debug -R "^(mixed_pending|pending_batch_panel)$" --output-on-failure
 ```
 
-目标、注册名、`BUILD_TESTING` 和 Qt 测试运行环境以 [CMake](<../CMakeLists.txt>)的 `add_test` 为准。选跑时确认列出预期的非零测试数并检查退出码，不能把零匹配当通过。针对性用例查[代码地图](<code-map.md>)。最近一次执行结果见[当前检查点](<../README.md#当前检查点>)；既往通过不保证未运行的版本通过。
+目标、注册名、`BUILD_TESTING` 和 Qt 测试运行环境以 [CMake](<../CMakeLists.txt>)为准。当前 `x64-debug` 登记 57 项。工作台走 `normal_home_public_candidate`，解析子进程走 `inspection_process`，选流规则走 `format_selection_policy`。其他用例见[代码地图](<code-map.md>)，最近验收及对应运行见[基线核对记录](<verification/issue-7-doc-sync.md>)。
 
 ## 如何选验证层
 
@@ -47,4 +47,4 @@ ctest --test-dir out/build/x64-debug -R "^(mixed_pending|pending_batch_panel)$" 
 
 ## GitHub 自动构建与预览发布
 
-2026-12-01 新增[发布工作流](<../.github/workflows/windows-release.yml>)：云端 Windows 2022 + MSVC x64 + Qt 6.8.3，独立 `ci-debug` 跑离线回归后，使用 `ci-release` 构建普通 Release。`BUILD_TESTING=OFF` 和 `R08_RELEASE_CANDIDATE=OFF`；不使用本机预设，不触碰用户保留的 `x64-release`。工作流打包 Qt 运行库、字体、安装 EXE 和 SHA256，不捆绑外部媒体工具。触发方式与下载说明见[自动发布](<release.md>)；实际结果见[本轮验证](<verification/production-flow/github-release-baseline.md>)。
+[发布工作流](<../.github/workflows/windows-release.yml>)在 Windows 2022 runner 上使用 MSVC x64 和 Qt 6.8.3。`out/build/ci-debug` 以 `BUILD_TESTING=ON` 构建并串行执行离线回归。`out/build/ci-release` 以 `BUILD_TESTING=OFF` 和 `R08_RELEASE_CANDIDATE=OFF` 构建普通 Release。CI 调用 [`scripts/package-ci.ps1`](<../scripts/package-ci.ps1>)打包，随后检查打包后的程序能否启动。产物包括主 EXE、含 Qt DLL 与 VC++ 运行库安装程序的便携 ZIP、安装 EXE 及 SHA256。媒体工具需单独取得。`main`、PR 和手动触发提供 Actions 产物，`v*` 标签还会发布预览版。详见[自动发布说明](<release.md>)。

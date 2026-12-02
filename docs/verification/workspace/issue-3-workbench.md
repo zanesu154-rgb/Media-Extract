@@ -1,6 +1,8 @@
 # Issue #3 工作台修正
 
-用户确认 Issue #1 的 1～7 项通过。本轮处理 Issue #3 的 1～5 项。AcFun 下载问题由用户另行跟进。
+原反馈及对 Issue #1 的验收见 [GitHub Issue #3](https://github.com/zanesu154-rgb/Media-Extract/issues/3)。[PR #4](https://github.com/zanesu154-rgb/Media-Extract/pull/4) 已合并（`4e94904`），Issue 已按完成关闭。
+
+当前链接弹窗默认高 560 个逻辑像素，输入框随窗口纵向伸缩。待执行表的复选框只由视觉首列处理。`startPendingParsing` 统一选择匿名或导入 Cookie，`parseNextPending` 串行执行，使用导入 Cookie 时逐项创建临时文件。应用已解析的精确格式时校验凭证版本。
 
 ## Windows 桌面验收
 
@@ -16,4 +18,4 @@
 
 用户在 Issue #5 确认 1～5 项桌面验收通过。AcFun 下载由 [Issue #5 验证页](<../production-flow/issue-5-acfun-download.md>)跟进。
 
-本地 `x64-debug` 编译成功，全套离线回归 57/57（74.65 秒）通过。离屏检查了弹窗和待执行列表，自动验证了默认高度、缩放等量分配、文字列点击、两种解析方式、取消、临时 Cookie 清理和精确请求的凭证版本。解析测试使用虚构 Cookie 和受控进程。Windows 桌面和真实站点待复验。现场反馈可标记 1～5 为「通过」或「不通过」，未测项留空。请附不通过项的编号和现象。
+本地 `x64-debug` 全套 57/57（74.65 秒），Windows CI 全套 57/57，普通 Release 编译、打包和启动检查通过。受控测试使用虚构 Cookie，覆盖弹窗布局、文字列点击、两种解析方式、取消、临时文件清理和精确请求的凭证版本。用户反馈覆盖上述桌面场景，其他站点的登录解析未单独验收。[Windows 工作流](https://github.com/zanesu154-rgb/Media-Extract/actions/runs/46605678245)
