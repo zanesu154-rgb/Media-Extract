@@ -1810,8 +1810,8 @@ void YtdlpGuiRelease_2_0::parseNextPending()
         m_pendingCheckId = QUuid::createUuid();
         ++m_inspectionLogSequence;
         appendLog("解析", QStringLiteral("开始解析待执行第 %1 项。").arg(row + 1), "INFO");
-        if (m_pendingCheck->startWithMetadata(m_pendingCheckId, urls.at(row), 30000,
-            [this, row, revision](QUuid id, Check::Outcome outcome, const VideoInfo& info) {
+        if (m_pendingCheck->startWithDiagnostic(m_pendingCheckId, urls.at(row), 30000,
+            [this, row, revision](QUuid id, Check::Outcome outcome, const VideoInfo& info, InspectionFailure failure) {
                 if (id != m_pendingCheckId) return;
                 m_pendingCheckId = {};
                 if (revision) cleanupTempCookieFile();
@@ -1819,7 +1819,10 @@ void YtdlpGuiRelease_2_0::parseNextPending()
                     : outcome == Check::Outcome::Cancelled ? State::Stopped : State::Failed;
                 m_pendingBatchPanel->setInspection(row, state,
                     state == State::Parsed ? std::optional<VideoInfo>{info} : std::nullopt,
-                    state == State::Parsed ? revision : std::nullopt);
+                    state == State::Parsed ? revision : std::nullopt, failure);
+                if (state == State::Failed)
+                    appendLog("解析", QStringLiteral("第 %1 项解析失败：%2。")
+                        .arg(row + 1).arg(inspectionFailureLabel(failure)), "WARN");
                 parseNextPending();
             }, revision ? m_cookieTempFile : QString{}))
         {

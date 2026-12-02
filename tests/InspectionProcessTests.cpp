@@ -20,6 +20,23 @@ int main(int argc, char** argv)
         if (!args.contains("--ignore-config") || !args.contains("--skip-download") ||
             args.contains("--cookies-from-browser") || args.value(args.size()-2) != "--") return 90;
         const int c = args.indexOf("--cookies");
+        const auto mode = args.last().section(u'/', -1);
+        if (mode == "check-network" || mode == "check-tail" || mode == "check-conflict" ||
+            mode == "check-forbidden" || mode == "check-formats") {
+            if (c >= 0) return 92;
+            if (mode == "check-network")
+                std::cerr << "ERROR: [generic] Unable to download webpage: [Errno 11001] getaddrinfo failed\n";
+            else if (mode == "check-tail")
+                std::cerr << QByteArray(20 * 1024, 'x').constData()
+                          << "\nERROR: Unable to download webpage: [WinError 10061] No connection could be made\n";
+            else if (mode == "check-conflict")
+                std::cerr << "ERROR: Connection reset; login required\n";
+            else if (mode == "check-forbidden")
+                std::cerr << "WARNING: Authentication required by another request\nERROR: HTTP Error 403: Forbidden\n";
+            else
+                std::cerr << "ERROR: [Fixture] Requested format is not available\n";
+            return 23;
+        }
         if (args.last().endsWith("ordinary")) {
             if (c >= 0) return 92;
             std::cout << "{\"title\":\"Controlled \xE6\xA0\x87\xE9\xA2\x98\","
@@ -47,6 +64,11 @@ int main(int argc, char** argv)
         }
         QFile fixture(args.value(c + 1));
         if (c < 0 || !fixture.open(QIODevice::ReadOnly) || fixture.readAll() != "fictional-only") return 91;
+        if (mode == "check-login") {
+            std::cerr << "Unlabeled credential fixture-only-passphrase " << args.value(c + 1).toStdString()
+                      << "\nERROR: [youtube] Sign in to confirm your age\n";
+            return 23;
+        }
         if (args.last().endsWith("authenticated-list")) {
             std::cout << R"({"_type":"playlist","title":"Controlled list","entries":[],"formats":[{"format_id":"1","vcodec":"av1"}]})";
             return 0;
@@ -171,6 +193,44 @@ int main(int argc, char** argv)
     run("check-list", Outcome::Unconfirmed, 3000, false);
     run("check-error", Outcome::Unconfirmed, 3000, false);
     run("ordinary", Outcome::Parsed, 3000, false);
+    {
+        QFile fixture(path);
+        if (!fixture.open(QIODevice::WriteOnly | QIODevice::NewOnly) || fixture.write("fictional-only") != 14) return 6;
+        fixture.close();
+        QString log;
+        Adapter diagnosed(app.applicationFilePath(), nullptr, [&](const QString& line) { log += line + u'\n'; });
+        const auto verifyDiagnosis = [&](const QString& mode, Outcome expectedOutcome, InspectionFailure expectedReason,
+                                         int timeout = 3000, bool cancel = false, const QString& jar = {}) {
+            const auto id = QUuid::createUuid();
+            int deliveries = 0;
+            QEventLoop loop;
+            check(diagnosed.startWithDiagnostic(id, "https://example.invalid/" + mode, timeout,
+                [&](QUuid owner, Outcome outcome, const VideoInfo& info, InspectionFailure reason) {
+                    ++deliveries;
+                    check(owner == id && outcome == expectedOutcome && reason == expectedReason,
+                        qPrintable("Wrong failure category for " + mode));
+                    check(info.formats.isEmpty(), "failure or stop must not deliver usable metadata");
+                    loop.quit();
+                }, jar), "diagnosed inspection starts");
+            if (cancel) check(diagnosed.cancel(id), "diagnosed stop accepted");
+            QTimer::singleShot(4000, &loop, &QEventLoop::quit);
+            loop.exec();
+            if (deliveries != 1) qFatal("Diagnosed inspection did not settle exactly once");
+        };
+        using Failure = InspectionFailure;
+        verifyDiagnosis("check-network", Outcome::Unconfirmed, Failure::Network);
+        verifyDiagnosis("check-tail", Outcome::Unconfirmed, Failure::Network);
+        verifyDiagnosis("check-login", Outcome::Unconfirmed, Failure::LoginRequired, 3000, false, path);
+        verifyDiagnosis("check-formats", Outcome::Unconfirmed, Failure::NoFormats);
+        verifyDiagnosis("check-empty", Outcome::Unconfirmed, Failure::NoFormats);
+        verifyDiagnosis("check-conflict", Outcome::Unconfirmed, Failure::Unconfirmed);
+        verifyDiagnosis("check-forbidden", Outcome::Unconfirmed, Failure::Unconfirmed);
+        verifyDiagnosis("check-hold", Outcome::TimedOut, Failure::Network, 200);
+        verifyDiagnosis("check-hold", Outcome::Cancelled, Failure::Unconfirmed, 3000, true);
+        check(log.contains("--cookies") && !log.contains("fixture-only-passphrase") && !log.contains(path),
+            "borrowed Cookie stderr and path are absent from inspection diagnostics");
+        check(fixture.remove(), "diagnostic caller retains ownership of the fixture");
+    }
     using namespace YtDlpAdapter;
     DownloadOptions options;
     options.mode = DownloadMode::VideoAndAudio;

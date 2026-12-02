@@ -1,6 +1,18 @@
 #pragma once
 #include "../application/PendingDownloadItem.h"
+#include "../domain/InspectionFailure.h"
 #include <QUrl>
+
+inline QString inspectionFailureLabel(InspectionFailure failure)
+{
+    switch (failure)
+    {
+    case InspectionFailure::Network: return QStringLiteral("网络错误或超时");
+    case InspectionFailure::LoginRequired: return QStringLiteral("需要登录或权限不足");
+    case InspectionFailure::NoFormats: return QStringLiteral("无可用格式");
+    default: return QStringLiteral("原因未确认");
+    }
+}
 
 // Fixed display labels only: do not render any arbitrary request string.
 inline QString pendingItemDetail(const PendingDownloadItem& item, int row, int total, bool checked, const QString& checkResult = {})
@@ -17,7 +29,7 @@ inline QString pendingItemDetail(const PendingDownloadItem& item, int row, int t
                      : QStringLiteral("本地链接格式：异常，请核对链接。"))
             + (checkResult.isEmpty()
                 ? QStringLiteral("\n未联网检查，无法判断是否可下载。")
-                : QStringLiteral("\n单条联网检查：") + checkResult)
+                : QStringLiteral("\n联网检查：") + checkResult)
             + QStringLiteral("\n检查不改变勾选或执行顺序。");
     }
     const auto options = item.exactRequest->options();

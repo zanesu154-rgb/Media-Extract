@@ -997,6 +997,47 @@ int main(int argc, char* argv[])
                 if (!check(pending->urls() == tasks && pending->exactFormatId(1) == "first" &&
                     pending->exactFormatId(2).isEmpty() && allowPlaylist->isChecked(),
                     "applying a single-video format updates the task without changing the general playlist rule")) return 1;
+                const QStringList categories{QStringLiteral("网络错误或超时"), QStringLiteral("需要登录或权限不足"),
+                    QStringLiteral("无可用格式"), QStringLiteral("原因未确认")};
+                const auto taskShowsFailure = [&](int row, const QString& category) {
+                    pending->table->selectRow(row);
+                    return pending->inspection(row)->state == State::Failed &&
+                        pending->detail->text().endsWith(QStringLiteral("失败原因：") + category) &&
+                        pending->detail->toolTip().contains(category) &&
+                        !pending->detail->toolTip().contains("issue9-fictional");
+                };
+                const auto noCredentialInLog = [&] {
+                    const auto* log = window.findChild<QPlainTextEdit*>("runtimeLogOutput");
+                    if (!log) return false;
+                    const auto text = log->toPlainText();
+                    return text.contains(categories.at(1)) && !text.contains("issue9-fictional") &&
+                        !text.contains("fixture-borrowed-path") && !text.contains("[返回/解析 stderr]");
+                };
+                pending->table->selectRow(0);
+                if (!check(pending->detail->text().contains(QStringLiteral("已停止")) &&
+                    !pending->detail->text().contains(QStringLiteral("失败原因")), "stopped row has no failure diagnosis")) return 1;
+
+                const QStringList diagnosisTasks{"https://example.invalid/issue9-network", "https://example.invalid/issue9-login",
+                    "https://example.invalid/issue9-formats", "https://example.invalid/issue9-unknown", tasks.at(1)};
+                pending->clear();
+                if (!pending->append(diagnosisTasks)) return 1;
+                for (int row = 0; row < categories.size(); ++row)
+                {
+                    pending->table->selectRow(row);
+                    if (!check(chooseParse("pendingInspectionAnonymous", false, [&] { pending->precheckButton->click(); }) &&
+                        awaitParse(row, State::Failed) && taskShowsFailure(row, categories.at(row)),
+                        "manual single task displays its typed, credential-free failure")) return 1;
+                }
+                pending->clear();
+                if (!pending->append(diagnosisTasks)) return 1;
+                pending->table->selectRow(0);
+                if (!check(chooseParse("pendingInspectionAnonymous", false, [&] { triggerBatchMenuAction(parse); }) &&
+                    awaitParse(4, State::Parsed), "checked batch settles mixed failures and success")) return 1;
+                for (int row : {2, 0, 3, 1})
+                    if (!check(taskShowsFailure(row, categories.at(row)), "switching rows shows each original batch result")) return 1;
+                pending->table->selectRow(4);
+                if (!check(matchesFormat("first") && !pending->detail->text().contains(QStringLiteral("失败原因")) &&
+                    noCredentialInLog(), "successful row and runtime log do not expose failed tool output")) return 1;
 #ifdef Q_OS_WIN
                 // Legacy DPAPI format is accepted by production. The fixture uses no real account or network.
                 QByteArray plain("issue3-fictional-jar");
@@ -1044,6 +1085,11 @@ int main(int argc, char* argv[])
                 pending->cancelCheckButton->click();
                 if (!check(awaitParse(3, State::Stopped) && !QDir(activeTemp).exists() &&
                     !QSettings().contains("cookies/tempDir"), "stop removes the temporary Cookie")) return 1;
+                if (!pending->append({"https://example.invalid/issue9-login"})) return 1;
+                pending->table->selectRow(4);
+                if (!check(chooseParse("pendingInspectionImported", true, [&] { pending->precheckButton->click(); }) &&
+                    awaitParse(4, State::Failed) && taskShowsFailure(4, categories.at(1)) && noCredentialInLog() &&
+                    !QSettings().contains("cookies/tempDir"), "imported Cookie failure remains typed and private after cleanup")) return 1;
                 pending->table->selectRow(0);
                 if (!check(chooseParse("pendingInspectionAnonymous", true, [&] { pending->precheckButton->click(); }) &&
                     awaitParse(0, State::Parsed) && !pending->inspection(0)->cookieRevision &&

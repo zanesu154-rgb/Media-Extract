@@ -1,6 +1,7 @@
 
 #pragma once
 
+#include "../src/domain/InspectionFailure.h"
 #include <QObject>
 #include <QString>
 #include <QVector>
@@ -185,7 +186,8 @@ signals:
     );
 
     void inspectionFailed(
-        const QString& error
+        const QString& error,
+        InspectionFailure reason = InspectionFailure::Unconfirmed
     );
 
     void diagnosticMessage(
@@ -218,6 +220,8 @@ private:
     QByteArray m_standardOutput;
 
     QString m_standardError;
+    QByteArray m_singleCheckError;
+    bool m_singleCheckErrorTruncated = false;
 
     // 状态
 
