@@ -17,9 +17,8 @@ AcFun 上游从 HLS 提取格式，并补充站点返回的宽高、帧率、总
 
 ## 验证记录
 
+- [PR #6](https://github.com/zanesu154-rgb/Media-Extract/pull/6) 已合并（`9b9775b`），Issue 已在用户确认后按完成关闭。预览标签运行完成了普通 Release 编译、打包和启动检查。[Windows 工作流](https://github.com/zanesu154-rgb/Media-Extract/actions/runs/46663391717)
 - **用户实机验收通过。** 用户确认第 1、2 项均通过，覆盖 AcFun 直接单条下载，以及先解析但保留自动选流的混合批次，含成品画面与声音检查。
 - **自动验证通过。** 本地 `x64-debug` 构建成功，定向 CTest 4/4（25.47 秒），本地和云端全套均 57/57。受控夹具复现截图中的纵向分辨率与码率差异，核对两条流程的请求和结算。另用本机合成 HLS 验证 yt-dlp 按数字 ID 下载，FFprobe 检出两条流。[预览发布记录](https://github.com/zanesu154-rgb/Media-Extract/releases/tag/v0.6.3-issue5.1)
 
-## 下一项开发
-
-下一项为 R20 的逐链接失败诊断。先在共享解析结果中保留可区分的脱敏原因，在任务详情里区分网络或超时、登录或权限、没有合适格式。无法可靠归类时明确显示原因未确认。先完成这一项再安排下载前自动批量检查。
+后续开发范围见[当前开发路线](<../../development-roadmap.md>)。

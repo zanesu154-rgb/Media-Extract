@@ -1,6 +1,6 @@
 # Issue #1 下载任务工作台交互
 
-需求与截图见 [GitHub Issue #1](https://github.com/zanesu154-rgb/Media-Extract/issues/1)。
+需求与截图见 [GitHub Issue #1](https://github.com/zanesu154-rgb/Media-Extract/issues/1)。[PR #2](https://github.com/zanesu154-rgb/Media-Extract/pull/2) 已合并（`d571030`），Issue 已按完成关闭。下列操作记录原验收版本，当前解析方式和弹窗见 [Issue #3](<issue-3-workbench.md>)。
 
 待执行解析按下载勾选顺序执行。单项解析和停止作用于高亮行。停止当前项后继续处理已请求解析的后续项。任务的解析状态和元数据随暂存记录保存，移除或交接时清除。应用精确格式会更新原任务，保留其勾选和顺序。待执行解析使用匿名单视频解析。需要已导入 Cookie 时，仍可在链接对话框单独授权解析后添加精确任务。
 
@@ -22,6 +22,6 @@
 
 2026-12-01 本地 `x64-debug` 编译通过。全套离线回归 57/57（71.92 秒）通过。最后的图标、弹窗间距及单项精确选择更新后，主窗受控用例 1/1（16.53 秒）通过。用例覆盖弹窗、仅清空草稿、复选框点击位置、串行解析、按当前行停止、未勾选项保留、失败状态、格式隔离、在播放列表规则开启时更新单项精确格式、固定底栏和当前执行行的选中几何。离屏检查了链接弹窗、待执行状态、下载中的列表与默认和最小窗口布局。
 
-Issue #3 中报告的 AcFun 下载问题另行跟进。
+合并前 Windows CI 全套 57/57，普通 Release 编译、打包和启动检查通过。[Windows 工作流](https://github.com/zanesu154-rgb/Media-Extract/actions/runs/46587764397)
 
-反馈可写「1～7 通过／不通过」。未测项留空，另附不通过的编号、现象和其他补充。
+后续 AcFun 下载证据见 [Issue #5](<../production-flow/issue-5-acfun-download.md>)。

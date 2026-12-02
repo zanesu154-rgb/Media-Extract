@@ -1,6 +1,6 @@
 # GitHub 构建与预览发布
 
-2026-12-01 基线，项目版本 0.6.3。已发布 [v0.6.3-preview.1](https://github.com/zanesu154-rgb/Media-Extract/releases/tag/v0.6.3-preview.1)，[标签工作流](https://github.com/zanesu154-rgb/Media-Extract/actions/runs/46461303360) 已成功。仓库：[Media-Extract](https://github.com/zanesu154-rgb/Media-Extract)。
+项目版本 0.6.3。当前预览版 [v0.6.3-issue5.1](https://github.com/zanesu154-rgb/Media-Extract/releases/tag/v0.6.3-issue5.1) 包含工作台修正与 AcFun 下载修复，[标签工作流](https://github.com/zanesu154-rgb/Media-Extract/actions/runs/46663391717)已通过。首次预览版见[交付验证记录](<verification/production-flow/github-release-baseline.md>)。
 
 ## 工作流与产物
 

@@ -4,10 +4,20 @@
 
 ## 实际运行路径
 
+| 目录 | 职责 |
+|---|---|
+| 项目根目录 | CMake、应用入口与主窗口编排 |
+| `core/` | yt-dlp 解析与下载进程、运行日志及脱敏 |
+| `src/application/`、`src/domain/` | 批次和队列状态、请求快照、格式选择规则 |
+| `src/infrastructure/ytdlp/`、`src/presentation/` | yt-dlp 请求映射与进程边界、Qt 工作台和设置控件 |
+| `tests/` | 组件、离屏主窗口和受控进程回归 |
+| `.github/workflows/`、`scripts/`、`installer/` | Windows CI、便携打包和安装程序 |
+
 1. **入口与页面：** [主窗口实现](<../YtdlpGuiRelease_2.0.cpp>)及[声明](<../YtdlpGuiRelease_2.0.h>)负责应用入口、导航、设置和执行编排。`createHomePage` 构建默认「下载任务」工作台，使用链接弹窗，集中规则与暂存并嵌入 `createDownloadPage` 当前执行视图；`createHistoryPage` 在普通 Debug 启用最近 20 批历史、内联详情与删除控制，普通 Release 保留占位；`createSettingsPage` 按分类显示设置。当前按钮原名见 [当前控件](<gui/current-controls.md>)。
 2. **解析：** `startPendingParsing` 统一处理单项和批量入口的登录方式选择。匿名解析只接受有效 HTTP(S) 链接，已导入 Cookie 解析仅接受不含账户信息的 HTTPS 链接。每项使用自己的临时 Cookie 文件，在子进程退出后清理。解析成功的凭证版本随行保存，后续精确格式请求沿用既有版本保护。[YtDlpEngine](<../core/YtDlpEngine.cpp>) 使用 `--dump-single-json --skip-download --no-playlist` 获取格式元数据。受控进程测试为 `inspection_process`，主窗回归为 `normal_home_public_candidate`。
 3. **待执行解析与暂存。** 「添加链接」弹窗经本地前缀筛选添加自动项。批量解析只取勾选项目，单项解析使用高亮项目。主窗 `startPendingParsing` 和 `parseNextPending` 通过 `SingleInspectionCheck` 串行获取元数据，`PendingBatchPanel` 按输入位置保存状态和结果。结构操作在解析期间锁定，仍可切换高亮和停止当前解析项。`showPendingFormats` 先清表再加载新选中的结果，「应用所选格式到任务」更新原行请求。下载确认取已勾选快照，成功登记后才移除交接项。
-4. **共同启动与结算：** `prepareDownloadRequest` 绑定当前不可变请求 → 读回映射 → `prepareCookieForTask`（生产 M1）→ 最后绑定临时路径。`launchPreparedDownload` 换引擎实例、重开结算门禁及分配新 D 编号；[YtDlpDownloadEngine](<../core/YtDlpDownloadEngine.cpp>) 构造参数数组、调用外部工具并处理结构化进度和后处理。当前有效任务 Cookie 文件优先于浏览器选项。终态处理先过一次结算门禁，派发下一项有批次票据。停止后的继续沿同实例和 D 编号；确认取消结束整批、保留文件，不保证无损续传或所有迟到事件隔离。
+4. **逐项下载选流。** `startNextBatchItem` 依次派发。精确任务使用该任务的格式快照。符合自动音视频选流条件的匿名及导入 Cookie 单视频由 `startBatchVideoAudioSelection` 重新解析，本批授权的 Firefox 选流由下载引擎交互处理。AcFun 兜底由 `FormatSelectionPolicy::recommendVideoAudio` 判定并保留原 Format ID。播放列表沿各自的准入和选流路径。参见 [Issue #5](<verification/production-flow/issue-5-acfun-download.md>)。
+5. **共同启动与结算。** `prepareDownloadRequest` 从请求快照映射参数并绑定临时 Cookie 路径。自动选流已为同一任务准备且仍有效的临时文件可以复用。`launchPreparedDownload` 更换引擎实例、重开结算门禁并分配 D 编号，[YtDlpDownloadEngine](<../core/YtDlpDownloadEngine.cpp>) 调用外部工具并处理进度及后处理。终态只结算一次，派发下一项须通过批次票据。停止后继续沿用同一实例与 D 编号，确认取消结束整批并保留文件。
 
 ## 按任务定位
 
@@ -17,7 +27,7 @@
 |---|---|---|
 | 解析、格式筛选、精确和自动策略 | [解析引擎](<../core/YtDlpEngine.cpp>)；[FormatSelectionPolicy](<../src/domain/FormatSelectionPolicy.cpp>)、[AutomaticFormatSort](<../src/domain/AutomaticFormatSort.h>)、[ExactFormatPreparation](<../src/infrastructure/ytdlp/ExactFormatPreparation.h>)；主窗 `applyFormatFilters`／`buildBatchSelector`／`prepareSelectedOptions` | `format_selection_policy`, `automatic_format_sort`, `exact_format_preparation` |
 | 单视频自动推荐 FPS 分组 | [FormatSelectionPolicy](<../src/domain/FormatSelectionPolicy.cpp>) 的 `recommendationFps`／`betterVideo`；与手动 `fpsCategory`、批量排序独立 | `format_selection_policy`, `parsed_fps_filter` |
-| 当前解析的 FPS 筛选 | [ParsedFpsFilter](<../src/presentation/ParsedFpsFilter.h>) 重建档位与控制启用状态；主窗 `startVideoInspection`／`handleInspectionFinished`／`updateDownloadControls`；默认帧率可在设置中显式保存；重新解析按可用档位匹配或回退自动，不进入批次自动规则 | `parsed_fps_filter` |
+| 当前解析的 FPS 筛选 | [ParsedFpsFilter](<../src/presentation/ParsedFpsFilter.h>) 重建档位与控制启用状态。主窗 `showPendingFormats` 加载当前行并重置档位，`applyFormatFilters` 应用筛选；保存的解析默认帧率按可用档位匹配或回退自动，批次自动规则独立 | `parsed_fps_filter`, `normal_home_public_candidate` |
 | 画质启动默认／本次会话 | 主窗 `loadSettings`／`createHomePage`；[QualityStartupDefault](<../src/presentation/QualityStartupDefault.h>) 存高度值，筛选、推荐和自动派发继续读取当前下拉项数据 | `quality_startup_default` |
 | 容器启动默认／本次会话 | 主窗 `loadSettings`／`createHomePage`／`readCommonDownloadOptions`；[ContainerStartupDefault](<../src/presentation/ContainerStartupDefault.h>) 兼容旧索引，新值用稳定 ID | `container_startup_default` |
 | 下载类型启动默认／本次会话 | 主窗 `loadSettings`／`createHomePage`；[ModeStartupDefault](<../src/presentation/ModeStartupDefault.h>) 兼容旧索引，新值用稳定 ID；活跃规则读当前下拉数据 | `mode_startup_default` |

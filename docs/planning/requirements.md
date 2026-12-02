@@ -2,11 +2,11 @@
 
 [当前开发路线](<../development-roadmap.md>) · [工作包](<work-packages.md>) · [反馈归并规则](<change-triage.md>)
 
-按 R 编号查状态、暂缓条件和证据。2026-12-01 基线主线为 UI-40 及设置补充，现状见[根 README](<../../README.md>)；本轮已完成文档和 GitHub 预览发布。已知暂缓为 R09、R21；R20 已有本地格式提示及手动单项和批量解析，下载前自动批量预检查仍未实现。下文逐编号历史进展和证据不替代当前队列。
+按 R 编号查状态、暂缓条件和证据。2026-12-02 核对基线见[根 README](<../../README.md>)。R09 暂缓，R21 在现行工作台离线回归中未复现。R20 已有本地格式提示及手动单项和批量解析，逐链接失败诊断是当前唯一开发项，下载前自动批量预检查仍待规划。[开发路线](<../development-roadmap.md>)
 
 [Issue #1](https://github.com/zanesu154-rgb/Media-Extract/issues/1) 归入 R02 工作台与 R20 的待执行解析。新增按勾选项串行解析、按高亮项查看及应用格式，并保留单项停止。该入口由用户发起，待执行解析结果仅保存在本次会话。参见[对应验收](<../verification/workspace/issue-1-task-interactions.md>)。
 
-[Issue #3](https://github.com/zanesu154-rgb/Media-Extract/issues/3) 补充 R02 和 R20。链接弹窗输入框随高度伸缩，下载勾选仅首列有效。单项和批量解析均提供匿名及已导入 Cookie 选项。AcFun 下载问题由用户另行跟进。
+[Issue #3](https://github.com/zanesu154-rgb/Media-Extract/issues/3) 补充 R02 和 R20。链接弹窗输入框随高度伸缩，下载勾选仅首列有效。单项和批量解析均提供匿名及已导入 Cookie 选项。五项已通过[用户桌面验收](<../verification/workspace/issue-3-workbench.md>)。
 
 [Issue #5](https://github.com/zanesu154-rgb/Media-Extract/issues/5) 补充 R08 的 AcFun 点播选流。原生 HLS 缺少编码元数据时，受限回退到当前单视频原 ID。用户已确认直接单条下载和保留自动选流的混合批次均通过实机验收。见[验证页](<../verification/production-flow/issue-5-acfun-download.md>)。
 
@@ -19,7 +19,7 @@
 | R01 | 单视频与批量入口及控制逻辑统一 | 规划 | G1；用户已提出，详细交互待确认 |
 | R02 | GUI 简洁且可承载未来功能 | [UI-01](<../verification/workspace/ui-01-sidebar.md>) 四个既有入口已迁移至左侧，Debug 自动验证及桌面 UI-01a/b 均通过 | [UI-02](<../verification/workspace/ui-02-home-workspace-order.md>) 首页项目工作区移到链接输入下方，固定控制不变，Debug 回归及桌面 UI-02a/b 均通过。[UI-03](<../verification/workspace/ui-03-home-project-space.md>) 优化待执行按钮与首页概览布局，Debug 回归及桌面 UI-03a/b 均通过。[UI-04](<../verification/workspace/ui-04-download-options.md>) 将常用参数的保存按钮归入独立折叠区，Debug 回归及桌面 UI-04a/b 均通过。[UI-05](<../verification/workspace/ui-05-fixed-download-controls.md>) 调整固定下载区的状态与入口说明布局，Debug 回归及桌面 UI-05a/b 均通过。[UI-06](<../verification/workspace/ui-06-professional-formats.md>) 调整专业格式区摘要与表格布局，Debug 回归及桌面 UI-06a/b 均通过。[UI-07](<../verification/workspace/ui-07-download-task-layout.md>) 调整任务页入口和详情布局，Debug 回归及桌面 UI-07a/b 均通过。[UI-08](<../verification/workspace/ui-08-history-layout.md>) 对历史页操作分行，Debug 回归及桌面 UI-08a/b 均通过。[UI-09](<../verification/workspace/ui-09-settings-layout.md>) 优化软件设置页入口和状态布局，Debug 回归及桌面 UI-09a/b 均通过。[UI-11](<../verification/workspace/ui-11-home-workbench.md>) 首页工作台迁移现有控件并支持宽窄排布，Debug 回归及桌面 UI-11a/b 通过；视觉密度差距由 [UI-12](<../verification/workspace/ui-12-home-density.md>) 跟进；首屏优化通过离线回归及桌面 UI-12a/b。[UI-13](<../verification/workspace/ui-13-home-visual-details.md>) 调整焦点、箭头和按钮样式，Debug 回归和桌面 UI-13a/b/c 均通过。[UI-14](<../verification/workspace/ui-14-home-workbench-alignment.md>) 按审核清单调整首页和主窗口，桌面 UI-14a/b 通过。补充显示修正通过 Debug 回归和桌面复核。[UI-15](<../verification/workspace/ui-15-startup-default-settings.md>) 将六组启动默认集中到软件设置，桌面 UI-15a/b/c 通过。[UI-16](<../verification/workspace/ui-16-home-session-directory.md>) 调整链接区留白并增加本次启动期间有效的保存目录，桌面 UI-16a/b 均通过 |
 | R03 | 新要求归并、主线跟踪、小步验收 | 规划（规则已写入文档） | 本文及技能；后续每轮实际执行 |
-| R04 | 独立只读日志窗口 | 指定场景通过并收尾 | G1-06原V1～V5经纵向修复已收尾；后续横向遮挡已改打开归左，用户H1/H2通过，无补充；[UI-10](<../verification/workspace/ui-10-runtime-log-wrap.md>) 新增可选自动换行，Debug 回归及桌面 UI-10a/b 均通过；不含导出/输入，容量边界保留。UI-01～UI-10 交接审计见[记录](<../verification/workspace/ui-handoff-audit.md>)；当前 UI 微调暂缓，下一源码方向待指定 |
+| R04 | 独立只读日志窗口 | 独立窗口、可选换行及指定布局场景通过 | 现有组合筛选、跟随、确认清空及脱敏导出，保留容量和截断限制。详见[当前控件](<../gui/current-controls.md>)及 R06。早期 UI-01～UI-10 见[交接审计](<../verification/workspace/ui-handoff-audit.md>)。 |
 | R05 | 普通参数白名单安全预览 | [UI-19](<../verification/workspace/ui-19-command-preview-allowlist.md>) Debug 自动验证及桌面 UI-19a/b 均通过 | 仅显示白名单内的普通参数值 |
 | R06 | 清空、脱敏导出、带风险提示的原始导出 | [UI-17](<../verification/workspace/ui-17-runtime-log-clear.md>) 日志清空已通过桌面 UI-17a/b 验收 | [UI-18](<../verification/workspace/ui-18-runtime-log-export.md>) 使用既有脱敏规则的日志导出已通过桌面 UI-18a/b 验收。原始采集范围与上限待确定 |
 | R07 | 解析与下载凭证/网络配置不一致 | 部分实现；认证仍未统一 | [G2-01](<../verification/production-flow/g2-01-config-isolation.md>)统一忽略 yt-dlp 外部配置，指定 Debug 样例与命令预览通过；环境代理与应用内登录来源不在本步范围。[G2-02a](<../verification/production-flow/g2-02a-cookie-clear-guard.md>)补手动清除门禁，指定 Debug 场景通过；[G2-02b/c](<../verification/production-flow/g2-02bc-inspection-cookie.md>)接入单次使用已导入 Cookie 的解析，指定 Debug 现场 C1–C3 通过；[G2-03](<../verification/production-flow/g2-03-exact-cookie-context.md>)保护已导入 Cookie 对应的旧精确格式，现场 D1 通过，刷新后的 D2/D3 未测；[G2-05a](<../verification/production-flow/g2-05a-child-utf8-environment.md>) 共用 UTF-8 子进程环境，指定 Debug 现场 L1 通过，不改代理继承；[G2-05b](<../verification/production-flow/g2-05b-login-source-hints.md>) 已补登录来源范围和优先级提示，指定 Debug 现场 M1/M2 均通过；[G2-05c](<../verification/production-flow/g2-05c-proxy-environment.md>) 明示现有代理环境继承，指定 Debug 界面 N1 通过，未新增代理配置或验证实际路由；浏览器与网络配置尚未统一 |
@@ -47,7 +47,7 @@ G2 设置作用域（W05）：[G2-04a](<../verification/production-flow/g2-04a-s
 | ID | 需求或问题 | 状态 | 归属与处理 |
 |---|---|---|---|
 | R19 | 显示当前正在下载哪一个视频，方便查看 | 首步f-6指定场景通过并收尾；完整项目详情仍规划 | 并入R01/R02、G1-04/W03/W04；近期展示输入序号/总数及已取得的视频标题，尚未取得标题时明确“正在获取视频信息”，切项清除旧标题，长标题可完整查看。必须关联当前项目/尝试，不能复用上一个视频标题；播放列表中的具体视频另受G3逐项元数据边界约束。先核实引擎可提供的结构化元数据，不依赖猜普通日志或展示敏感原始URL。随主线逐步接入，不打断已通过f-5。 |
-| R20 | 输入链接逐项检验并显示yt-dlp是否能下载 | [R20-a](<../verification/production-flow/r20-a-local-link-format.md>) 本地格式提示指定 Debug 现场 P1/P2 均通过；[R20-b](<../verification/production-flow/r20-b-isolated-inspection.md>) 单次请求离线验证通过；[R20-c](<../verification/production-flow/r20-c-manual-single-check.md>) 手动单条普通检查指定 Debug 现场 Q1/Q2 均通过，未接入批量或登录检查 | 并入R07/R08、G1-04/W05/W06/W19，认证/网络一致性依赖G2；分离本地输入格式筛选和需要联网的yt-dlp解析/模拟检查。候选状态为未检查/检查中/解析通过（非下载保证）/需登录或权限/不支持或无可用格式/网络或限流等暂无法确定，保留脱敏原因与重试；未知错误不武断归“不支持”。正式实现前核实工具结构化结果、超时/取消、逐项关联与认证上下文，不能用前缀或站点域名白名单冒充可下载判断，不以模拟成功保证媒体传输/后处理成功。预检查会增加请求和等待，不默认全量下载、不自动读取新增凭证。排在项目展示与共享解析上下文就绪后细分，不与R19同时铺开。 |
+| R20 | 输入链接逐项检查与失败说明 | [R20-a](<../verification/production-flow/r20-a-local-link-format.md>) 本地格式提示、[R20-b](<../verification/production-flow/r20-b-isolated-inspection.md>) 单次请求、[R20-c](<../verification/production-flow/r20-c-manual-single-check.md>) 手动单项已有证据。#1 接入手动勾选批量解析，#3 为单项和批量增加显式登录方式。 | 当前任务行只有通用失败状态。逐链接诊断列为唯一下一项，下载前自动预检查留待共享解析上下文就绪后细分。解析通过仅证明取得元数据，实际媒体下载还受传输与后处理结果影响。 |
 
 上述为后续功能补充，未报告当前缺陷或要求立即切换优先级；f-5验收通过有效，下一源码范围按唯一主线确定。候选交互/状态不是已实现能力，具体网络执行与认证边界在临近实施时核实。
 
@@ -77,5 +77,5 @@ G2 设置作用域（W05）：[G2-04a](<../verification/production-flow/g2-04a-s
 
 ### R21补充（2026-11-16）
 
-R21 / R02 / W04 / W19：用户反馈点击待执行区“开始待执行下载…”“移除所选”“清空待执行”后界面跳到当前输入项目。分类为交互缺陷；用户明确允许无后续影响时忽略。I1～I3的数据/执行/音画指定场景通过，静态未见这些按钮主动切页或滚动调用，当前未发现阻塞后续开发的证据，暂缓跟踪、不另开源码线。焦点迁移/布局变化仅候选原因，未复现定位或修复；若影响按钮可达、选项操作或伴随数据/执行异常，提前重评。后续GUI整合时重新核对，不因验收项全过遗漏该补充。本次只记录，不改源码或运行主程序/凭证。
+R21 / R02 / W04 / W19。原反馈为点击「开始待执行下载…」「移除所选」「清空待执行」后界面跳到输入位置。当前统一工作台的 [主窗口离线回归](<../../tests/OfflinePlaylistHomeTests.cpp>)检查了这三个操作的焦点和视口，受控场景未复现跳转。保留原反馈及未定位的状态，若 Windows 桌面再现，按可达性、滚动及操作结果重评。
 
