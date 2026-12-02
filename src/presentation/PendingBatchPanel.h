@@ -50,6 +50,7 @@ public:
         ParseState state = ParseState::Unparsed;
         std::optional<VideoInfo> video;
         std::optional<quint64> cookieRevision;
+        InspectionFailure failure = InspectionFailure::Unconfirmed;
     };
 
     explicit PendingBatchPanel(QWidget* parent = nullptr, bool compact = false) : QWidget(parent), m_compact(compact)
@@ -358,10 +359,10 @@ public:
         return true;
     }
     void setInspection(int row, ParseState state, std::optional<VideoInfo> video = {},
-        std::optional<quint64> cookieRevision = {})
+        std::optional<quint64> cookieRevision = {}, InspectionFailure failure = InspectionFailure::Unconfirmed)
     {
         if (!inspection(row)) return;
-        m_inspections[row] = {state, std::move(video), cookieRevision};
+        m_inspections[row] = {state, std::move(video), cookieRevision, failure};
         table->item(row, 1)->setText(parseLabel(state));
         table->viewport()->update();
         refresh();
@@ -669,9 +670,15 @@ private:
         const int selected = rows.size() == 1 ? rows.first().row() : -1;
         if (selected >= 0 && selected < m_urls.size())
         {
-            const auto& result = m_checkResults.at(selected);
-            const auto fullDetail = pendingItemDetail({m_urls.at(selected), m_exact.at(selected)}, selected,
-                static_cast<int>(m_urls.size()), m_checked.at(selected), m_workbench ? LogSanitizer::sanitize(result) : result);
+            const auto& inspection = m_inspections.at(selected);
+            auto status = parseLabel(inspection.state);
+            if (inspection.state == ParseState::Failed)
+                status += QStringLiteral("\n失败原因：") + inspectionFailureLabel(inspection.failure);
+            auto result = m_checkResults.at(selected);
+            if (m_workbench)
+                result = inspection.state == ParseState::Unparsed ? LogSanitizer::sanitize(result) : status;
+            auto fullDetail = pendingItemDetail({m_urls.at(selected), m_exact.at(selected)}, selected,
+                static_cast<int>(m_urls.size()), m_checked.at(selected), result);
             if (m_workbench)
                 m_detailLead.set(QStringLiteral("输入 %1").arg(selected + 1),
                     QStringLiteral("%1 · %2").arg(itemStrategy(selected), m_checked.at(selected)
@@ -679,7 +686,9 @@ private:
             if (m_workbench)
             {
                 detail->setText(QStringLiteral("格式策略\n%1\n\n检查状态\n%2")
-                    .arg(itemStrategy(selected), parseLabel(m_inspections.at(selected).state)));
+                    .arg(itemStrategy(selected), status));
+                if (m_exact.at(selected) && inspection.state != ParseState::Unparsed)
+                    fullDetail += QStringLiteral("\n检查状态：") + status;
                 detail->setToolTip(QStringLiteral("<qt>") + fullDetail.toHtmlEscaped().replace(u'\n', QStringLiteral("<br>")) + QStringLiteral("</qt>"));
             }
             else if (m_compact && !m_exact.at(selected) && m_checkResults.at(selected).isEmpty())

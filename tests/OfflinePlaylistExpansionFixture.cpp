@@ -14,6 +14,28 @@ int main(int argc, char** argv)
 {
     const QCoreApplication app(argc, argv);
     const auto args = app.arguments();
+    const auto diagnosis = QRegularExpression(R"(\Ahttps://example\.invalid/issue9-(network|login|formats|unknown)\z)").match(args.last());
+    if (diagnosis.hasMatch())
+    {
+        if (!args.contains("--ignore-config") || !args.contains("--dump-single-json") ||
+            !args.contains("--skip-download") || !args.contains("--no-playlist") ||
+            args.contains("--cookies-from-browser")) return 2;
+        const auto mode = diagnosis.captured(1);
+        const int cookie = args.indexOf("--cookies");
+        if (cookie >= 0)
+        {
+            const auto cookiePath = args.value(cookie + 1).toUtf8();
+            QFile jar(args.value(cookie + 1));
+            if (!jar.open(QIODevice::ReadOnly) || jar.readAll() != "issue3-fictional-jar") return 3;
+            std::fprintf(stderr, "fixture-borrowed-path %s\n", cookiePath.constData());
+        }
+        std::fputs("Unlabeled value issue9-fictional-passphrase\nCookie: session=issue9-fictional-cookie\n", stderr);
+        if (mode == "network") std::fputs("ERROR: [generic] Unable to download webpage: Connection refused\n", stderr);
+        if (mode == "login") std::fputs("ERROR: [Fixture] This video is private\n", stderr);
+        if (mode == "formats") std::fputs("ERROR: [Fixture] No video formats found\n", stderr);
+        if (mode == "unknown") std::fputs("ERROR: [Fixture] HTTP Error 403: Forbidden\n", stderr);
+        return 23;
+    }
     const auto issue5 = QRegularExpression(R"(\Ahttps://example\.invalid/issue5-(acfun-single|acfun-mixed|known)\z)").match(args.last());
     if (issue5.hasMatch())
     {

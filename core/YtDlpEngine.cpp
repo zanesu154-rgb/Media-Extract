@@ -247,6 +247,7 @@ YtDlpEngine::~YtDlpEngine()
 void YtDlpEngine::requestSilentStop()
 {
     m_running = false;
+    m_singleCheckError.clear();
     if (m_process->state() != QProcess::NotRunning)
         m_process->kill();
 }
@@ -333,6 +334,8 @@ void YtDlpEngine::inspectImpl(const QString& url, const QString& temporaryCookie
     m_standardOutput.clear();
 
     m_standardError.clear();
+    m_singleCheckError.clear();
+    m_singleCheckErrorTruncated = false;
 
     m_singleCheck = singleCheck;
     m_usingCookie = !temporaryCookieFile.isEmpty();
@@ -340,7 +343,7 @@ void YtDlpEngine::inspectImpl(const QString& url, const QString& temporaryCookie
 
     emit inspectionStarted();
     emit diagnosticMessage(m_usingCookie ? QStringLiteral("开始解析视频（仅本次使用已导入 Cookie）。")
-                                        : "开始解析视频：" + targetUrl);
+        : singleCheck ? QStringLiteral("开始匿名解析视频。") : "开始解析视频：" + targetUrl);
 
     const QStringList arguments = YtDlpAdapter::inspectionArguments(targetUrl, temporaryCookieFile);
 
@@ -396,13 +399,55 @@ void YtDlpEngine::handleStandardError()
     const QByteArray data =
         m_process->readAllStandardError();
 
-    // Authenticated runs never retain or surface arbitrary tool stderr.
-    if (!m_usingCookie && !data.isEmpty())
+    // Single checks keep only a bounded tail for classification. It never enters a signal or log.
+    if (m_singleCheck && m_running && !data.isEmpty())
+    {
+        constexpr qsizetype limit = 16 * 1024;
+        m_singleCheckError += data.right(limit);
+        if (data.size() > limit || m_singleCheckError.size() > limit)
+        {
+            m_singleCheckError = m_singleCheckError.right(limit);
+            m_singleCheckErrorTruncated = true;
+        }
+    }
+    else if (!m_singleCheck && !m_usingCookie && !data.isEmpty())
     {
         m_standardError.append(
             QString::fromUtf8(data)
         );
     }
+}
+
+static InspectionFailure classifyInspectionFailure(const QByteArray& stderrTail, bool truncated)
+{
+    const qsizetype start = truncated ? stderrTail.indexOf('\n') : -1;
+    if (truncated && start < 0) return InspectionFailure::Unconfirmed;
+
+    // Read the terminal yt-dlp error only. Warnings and URL text are not evidence.
+    const auto lines = QString::fromUtf8(stderrTail.mid(start + 1)).split(u'\n');
+    QString terminalError;
+    for (const auto& line : lines)
+    {
+        if (line.startsWith(QStringLiteral("ERROR:")))
+            terminalError = line;
+    }
+    const auto message = LogSanitizer::sanitize(terminalError);
+    static const QRegularExpression network(
+        R"(\b(?:timed out|timeout expired|connection (?:refused|reset|aborted)|network is unreachable|name or service not known|temporary failure in name resolution|getaddrinfo failed|certificate verify failed|WinError (?:10051|10053|10054|10060|10061|11001))\b)",
+        QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression login(
+        R"(\b(?:HTTP Error 401|login required|authentication required|this video is private|this is a private video|sign in to (?:confirm|view|watch)|log in to (?:view|watch|access)|members-only content)\b)",
+        QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression formats(
+        R"(\b(?:no (?:video )?formats found|no (?:video )?formats (?:are )?available|requested format is not available)\b)",
+        QRegularExpression::CaseInsensitiveOption);
+    const bool hasNetwork = network.match(message).hasMatch();
+    const bool hasLogin = login.match(message).hasMatch();
+    const bool hasFormats = formats.match(message).hasMatch();
+    if (hasNetwork + hasLogin + hasFormats != 1) return InspectionFailure::Unconfirmed;
+    if (hasNetwork) return InspectionFailure::Network;
+    if (hasLogin) return InspectionFailure::LoginRequired;
+    return InspectionFailure::NoFormats;
 }
 
 // ============================================================
@@ -437,6 +482,9 @@ void YtDlpEngine::handleFinished()
 
     const bool processSucceeded =
         exitStatus == QProcess::NormalExit && exitCode == 0;
+    const auto failure = m_singleCheck && exitStatus == QProcess::NormalExit && exitCode != 0
+        ? classifyInspectionFailure(m_singleCheckError, m_singleCheckErrorTruncated) : InspectionFailure::Unconfirmed;
+    m_singleCheckError.clear();
     emit diagnosticMessage(QString("%1[返回/解析] 退出代码=%2，进程状态=%3；%4")
         .arg(processSucceeded ? "" : "ERROR: ")
         .arg(exitCode)
@@ -473,7 +521,7 @@ void YtDlpEngine::handleFinished()
 
         emit diagnosticMessage(error);
 
-        emit inspectionFailed(error);
+        emit inspectionFailed(error, failure);
 
         return;
     }
@@ -875,7 +923,13 @@ bool YtDlpEngine::parseJson(const QByteArray& jsonData)
     // 诊断信息
     // ========================================================
 
-    if (!m_usingCookie)
+    if (m_singleCheck && root.value("formats").isArray() && formats.isEmpty())
+    {
+        emit inspectionFailed(QStringLiteral("未返回可用格式。"), InspectionFailure::NoFormats);
+        return false;
+    }
+
+    if (!m_usingCookie && !m_singleCheck)
     {
         emit diagnosticMessage(QString("视频标题：%1").arg(info.title));
         emit diagnosticMessage(QString("上传者：%1").arg(info.uploader));
